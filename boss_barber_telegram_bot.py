@@ -4,7 +4,7 @@ Handles:
 1. /start -> Sends welcome message & asks customer to share their phone number.
 2. Phone contact received -> Saves phone & sends a personalized Mini App WebApp button.
 3. /admin -> Restricted to ADMIN_TELEGRAM_IDS; sends the Admin Dashboard WebApp button.
-4. notify_customer_turn() -> Sends "You're Next!" push notification directly in Telegram.
+4. Built-in HTTP server -> Serves index.html directly on Render.com (no GitHub Pages needed!).
 """
 
 import os
@@ -32,12 +32,11 @@ from telegram.ext import (
 # CONFIGURATION (Set these via Render Environment Variables)
 # ---------------------------------------------------------------------------
 BOT_TOKEN = os.getenv("BOT_TOKEN", "YOUR_TELEGRAM_BOT_TOKEN")
-WEB_APP_BASE_URL = os.getenv("WEB_APP_BASE_URL", "https://YOUR_USERNAME.github.io/boss-barber-bot/index.html")
+WEB_APP_BASE_URL = os.getenv("WEB_APP_BASE_URL", "https://YOUR_RENDER_SERVICE.onrender.com")
 ADMIN_TELEGRAM_IDS = {
     int(uid) for uid in os.getenv("ADMIN_TELEGRAM_IDS", "123456789").split(",") if uid.strip()
 }
 
-# In-memory customer phone store (replace with SQLite/PostgreSQL in production)
 CUSTOMER_DB: dict[int, dict] = {}
 
 
@@ -82,7 +81,7 @@ async def handle_contact(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         "name": full_name,
         "tg_id": user.id,
     })
-    booking_url = f"{WEB_APP_BASE_URL}?{params}"
+    booking_url = f"{WEB_APP_BASE_URL.rstrip('/')}?{params}"
 
     keyboard = InlineKeyboardMarkup([
         [
@@ -114,7 +113,7 @@ async def admin_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         )
         return
 
-    admin_url = f"{WEB_APP_BASE_URL}?mode=admin&tg_id={user.id}"
+    admin_url = f"{WEB_APP_BASE_URL.rstrip('/')}?mode=admin&tg_id={user.id}"
     keyboard = InlineKeyboardMarkup([
         [
             InlineKeyboardButton(
@@ -151,31 +150,46 @@ async def notify_customer_turn(
 
 
 def main() -> None:
-    # Tiny HTTP server so Render's FREE Web Service detects an open port
     port = int(os.getenv("PORT", "10000"))
 
-    class HealthHandler(BaseHTTPRequestHandler):
+    class AppHandler(BaseHTTPRequestHandler):
         def do_GET(self):
-            self.send_response(200)
-            self.send_header("Content-type", "text/plain")
-            self.end_headers()
-            self.wfile.write(b"Boss Barber Bot is running")
+            parsed_path = urllib.parse.urlparse(self.path).path
+            if parsed_path == "/health":
+                self.send_response(200)
+                self.send_header("Content-type", "text/plain")
+                self.end_headers()
+                self.wfile.write(b"OK")
+                return
+
+            # Serve index.html directly for / and /index.html
+            index_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html")
+            if os.path.exists(index_path):
+                self.send_response(200)
+                self.send_header("Content-type", "text/html; charset=utf-8")
+                self.end_headers()
+                with open(index_path, "rb") as f:
+                    self.wfile.write(f.read())
+            else:
+                self.send_response(404)
+                self.end_headers()
+                self.wfile.write(b"index.html not found")
 
         def log_message(self, format, *args):
             return
 
-    def run_health_server():
-        server = HTTPServer(("0.0.0.0", port), HealthHandler)
+    def run_web_server():
+        server = HTTPServer(("0.0.0.0", port), AppHandler)
         server.serve_forever()
 
-    threading.Thread(target=run_health_server, daemon=True).start()
+    threading.Thread(target=run_web_server, daemon=True).start()
 
     app = ApplicationBuilder().token(BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start_command))
     app.add_handler(CommandHandler("admin", admin_command))
     app.add_handler(MessageHandler(filters.CONTACT, handle_contact))
 
-    print(f"Boss Barber Telegram Bot is running (health port {port})...")
+    print(f"Boss Barber Bot & Web App running on port {port}...")
     app.run_polling()
 
 
