@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Boss Barber — Men's Grooming & Barbershop</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Google Fonts: Cormorant Garamond, Plus Jakarta Sans & Noto Sans Ethiopic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Sans+Ethiopic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#F6F1E9',
+            card: '#FCFBF8',
+            charcoal: '#1A1A1A',
+            taupe: '#857C6E',
+            hairline: '#E2DBD0',
+            gold: '#C5A880',
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', '"Noto Sans Ethiopic"', 'Georgia', 'serif'],
+            sans: ['"Noto Sans Ethiopic"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-cream: #F6F1E9;
+      --bg-card: #FCFBF8;
+      --ink: #1A1A1A;
+      --muted: #857C6E;
+      --line: #E2DBD0;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #EAE4D9;
+      color: var(--ink);
+      font-family: 'Noto Sans Ethiopic', 'Plus Jakarta Sans', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    @media (max-width: 480px) {
+      html, body { background-color: var(--bg-cream); }
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background-color: var(--bg-cream);
+      position: relative;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 481px) {
+      .app-shell {
+        min-height: 92vh;
+        margin: 4vh auto;
+        border-radius: 36px;
+        box-shadow: 0 30px 70px rgba(28, 25, 23, 0.14), 0 0 0 1px rgba(226, 219, 208, 0.9);
+        overflow: hidden;
+      }
+    }
+
+    .splash-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      background-color: var(--bg-cream);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .splash-screen.hidden-splash {
+      opacity: 0;
+      transform: translateY(-28px) scale(1.02);
+      pointer-events: none;
+    }
+
+    .splash-line {
+      width: 0;
+      height: 1px;
+      background-color: #C8BDA9;
+      animation: drawLine 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards 0.2s;
+    }
+
+    @keyframes drawLine { to { width: 150px; } }
+
+    .screen {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      padding: 0 22px 26px;
+      opacity: 0;
+      transform: translateY(18px) scale(0.985);
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .screen.active { display: flex; opacity: 1; transform: translateY(0) scale(1); }
+    .screen.leaving { opacity: 0; transform: translateY(-16px) scale(0.97); }
+
+    .carousel-track {
+      display: flex;
+      gap: 18px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding: 14px 48px 18px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      scroll-behavior: smooth;
+    }
+    .carousel-track::-webkit-scrollbar { display: none; }
+
+    .barber-slide {
+      flex: 0 0 230px;
+      scroll-snap-align: center;
+      transform: scale(0.85);
+      opacity: 0.48;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    .barber-slide.active { transform: scale(1); opacity: 1; }
+
+    .arch-frame {
+      width: 100%;
+      height: 292px;
+      border-radius: 999px 999px 8px 8px;
+      overflow: hidden;
+      position: relative;
+      background: linear-gradient(180deg, #EFE9DD 0%, #E5DCCB 100%);
+      border: 1px solid #DFD7C8;
+      box-shadow: 0 18px 36px -14px rgba(28, 25, 23, 0.16);
+      transition: box-shadow 0.45s ease, transform 0.45s ease;
+    }
+    .barber-slide.active .arch-frame { box-shadow: 0 26px 46px -16px rgba(28, 25, 23, 0.24); }
+    .arch-frame::before {
+      content: '';
+      position: absolute;
+      inset: 8px 8px 0 8px;
+      border-radius: 999px 999px 0 0;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      border-bottom: none;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .shimmer-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.38) 50%, transparent 70%);
+      transform: translateX(-120%);
+      pointer-events: none;
+      z-index: 3;
+    }
+    .arch-frame.shimmer-run .shimmer-overlay {
+      animation: shimmerSweep 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes shimmerSweep { to { transform: translateX(120%); } }
+
+    .arch-frame.zoom-out-select {
+      animation: cinematicZoom 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes cinematicZoom {
+      0% { transform: scale(1); filter: brightness(1); }
+      55% { transform: scale(1.06); filter: brightness(1.06); }
+      100% { transform: scale(1.12); opacity: 0.2; }
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background-color: #D5CCB9;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    .dot.active { width: 22px; background-color: #1C1917; }
+
+    .service-card {
+      background-color: #FCFBF8;
+      border: 1px solid #E2DBD0;
+      border-radius: 14px;
+      overflow: hidden;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .service-card.selected {
+      background-color: #FCFBF8;
+      border-color: #C5A880;
+      box-shadow: 0 12px 28px -12px rgba(26, 26, 26, 0.16);
+      transform: translateY(-1px);
+    }
+
+    .service-expand {
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-height 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, margin 0.35s ease;
+    }
+    .service-card.selected .service-expand { max-height: 190px; opacity: 1; }
+
+    .service-expand-img {
+      width: 100%;
+      height: 155px;
+      object-fit: cover;
+      display: block;
+      transform: scale(1.04);
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .service-card.selected .service-expand-img { transform: scale(1); }
+
+    .style-thumb { background: linear-gradient(135deg, #E5DCCB 0%, #CFC3AF 100%); }
+
+    .lang-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: 999px;
+      background-color: #EBE4D8;
+      border: 1px solid #DFD7C8;
+    }
+    .lang-btn {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #6B6153;
+      transition: all 0.25s ease;
+    }
+    .lang-btn.active {
+      background-color: #1A1A1A;
+      color: #FCFBF8;
+      box-shadow: 0 2px 6px rgba(26, 26, 26, 0.18);
+    }
+
+    .radio-ring {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      border: 1.5px solid #B5AA98;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: border-color 0.25s ease;
+    }
+    .service-card.selected .radio-ring { border-color: #8A6F43; }
+
+    .radio-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background-color: #8A6F43;
+      transform: scale(0);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .service-card.selected .radio-dot { transform: scale(1); }
+
+    .btn-primary {
+      background-color: #1C1917;
+      color: #FCFBF8;
+      transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease;
+    }
+    .btn-primary:hover:not(:disabled) { background-color: #2B2623; }
+    .btn-primary:active:not(:disabled) { transform: scale(0.985); }
+    .btn-primary:disabled { background-color: #C7BFAF; color: #F6F2EB; cursor: not-allowed; }
+
+    .check-circle {
+      stroke-dasharray: 220;
+      stroke-dashoffset: 220;
+      animation: drawStroke 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards 0.1s;
+    }
+    .check-mark {
+      stroke-dasharray: 60;
+      stroke-dashoffset: 60;
+      animation: drawStroke 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards 0.55s;
+    }
+    @keyframes drawStroke { to { stroke-dashoffset: 0; } }
+
+    .turn-toast {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 80;
+      transform: translateY(-140%);
+      opacity: 0;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+      pointer-events: none;
+    }
+    .turn-toast.show { transform: translateY(0); opacity: 1; pointer-events: auto; }
+
+    @keyframes softPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .pulse-dot { animation: softPulse 1.8s infinite ease-in-out; }
+
+    .filter-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid #E2DBD0;
+      background-color: #FCFBF8;
+      color: #6B6153;
+      transition: all 0.2s ease;
+    }
+    .filter-pill.active {
+      background-color: #1A1A1A;
+      color: #FCFBF8;
+      border-color: #1A1A1A;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+
+    <!-- NOTIFICATION POP-UP -->
+    <div id="turnToast" class="turn-toast">
+      <div class="bg-[#1C1917] text-[#FCFBF8] rounded-2xl p-4 shadow-2xl border border-[#3B342E]">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-full bg-[#A38B62]/25 border border-[#A38B62]/50 flex items-center justify-center flex-shrink-0 text-lg">
+            🔔
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-[13px] font-semibold tracking-wide text-[#FCFBF8]" id="toastTitle">
+              You're Next at Boss Barber!
+            </p>
+            <p class="text-[12px] text-[#D7CFC1] leading-relaxed mt-0.5" id="toastMessage">
+              Please head to Marcus's chair. Your cut is coming up right now.
+            </p>
+            <div class="flex items-center gap-2 mt-3">
+              <button
+                id="toastPrimaryBtn"
+                onclick="handleOnMyWay()"
+                class="flex-1 py-2 px-3 rounded-xl bg-[#FCFBF8] text-[#1C1917] text-[12px] font-semibold active:scale-95 transition"
+              >
+                እሺ፣ እየመጣሁ ነው
+              </button>
+              <button
+                id="toastDismissBtn"
+                onclick="hideTurnToast()"
+                class="py-2 px-3 rounded-xl border border-[#49413A] text-[#D7CFC1] text-[12px] font-medium hover:bg-[#292420] transition"
+              >
+                ዝጋ
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 0. INTRO SPLASH SCREEN -->
+    <div id="splashScreen" class="splash-screen" onclick="enterApp()">
+      <div class="text-center px-8">
+        <div class="w-11 h-11 rounded-xl border border-[#D4CBB9] bg-[#FCFBF8] flex items-center justify-center mx-auto mb-5 shadow-sm">
+          <span class="font-serif text-[19px] tracking-wider text-charcoal">BB</span>
+        </div>
+        <h1 class="font-serif text-[44px] leading-none font-normal tracking-tight text-charcoal">
+          Boss Barber
+        </h1>
+        <div class="splash-line mx-auto my-4"></div>
+        <p id="splashTagline" class="text-[11px] tracking-[0.14em] uppercase text-taupe font-medium">
+          የወንዶች ውበት እና የጸጉር ቤት
+        </p>
+      </div>
+      <button
+        id="splashEnterBtn"
+        type="button"
+        class="absolute bottom-10 text-[12px] tracking-[0.12em] uppercase text-taupe hover:text-charcoal transition font-medium"
+      >
+        ይቀጥሉ / Enter
+      </button>
+    </div>
+
+    <!-- PERSISTENT TOP HEADER -->
+    <header class="px-5 pt-5 pb-3 flex items-center justify-between flex-shrink-0">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg border border-hairline bg-card flex items-center justify-center">
+          <span class="font-serif text-[13px] tracking-wide font-medium text-charcoal">BB</span>
+        </div>
+        <span class="font-serif text-[19px] font-medium tracking-tight text-charcoal">Boss Barber</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          id="adminToggleBtn"
+          type="button"
+          onclick="toggleAdminPanel()"
+          class="hidden px-2.5 py-1 rounded-full bg-card border border-hairline text-[10.5px] font-semibold text-charcoal hover:border-charcoal transition flex items-center gap-1"
+          title="Admin Dashboard"
+        >
+          <span>⚙</span>
+          <span id="adminBtnLabel">አስተዳዳሪ</span>
+        </button>
+        <div class="lang-pill" role="group" aria-label="Language switch">
+          <button id="langAmBtn" type="button" onclick="setLanguage('am')" class="lang-btn active">አማ</button>
+          <button id="langEnBtn" type="button" onclick="setLanguage('en')" class="lang-btn">EN</button>
+        </div>
+        <span id="stepIndicator" class="text-[10.5px] font-medium tracking-wide text-taupe">
+          1 / 4
+        </span>
+      </div>
+    </header>
+
+    <!-- 1. STEP 1: CHOOSE YOUR BARBER -->
+    <section id="screen-1" class="screen active !px-0 justify-between">
+      <div>
+        <div class="px-6 pt-2 pb-1">
+          <p id="s1Welcome" class="text-[12px] text-taupe mb-1">እንኳን ደህና መጡ</p>
+          <h2 id="s1Title" class="font-serif text-[32px] leading-[1.12] font-normal text-charcoal">
+            ባርበርዎን ይምረጡ
+          </h2>
+        </div>
+
+        <div id="barberCarousel" class="carousel-track mt-2"></div>
+
+        <div class="text-center px-6 mt-1">
+          <h3 id="selectedBarberName" class="font-serif italic text-[30px] leading-tight text-charcoal transition-all duration-300">
+            Marcus
+          </h3>
+          <p id="selectedBarberRole" class="text-[12px] text-taupe mt-0.5">
+            ማስተር ፌድ እና ምላጭ · 10 ዓመት
+          </p>
+
+          <div class="mt-3 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-card border border-hairline shadow-sm">
+            <span id="selectedQueueDot" class="w-2 h-2 rounded-full bg-amber-500 pulse-dot"></span>
+            <span id="selectedQueueText" class="text-[11.5px] font-medium text-charcoal">
+              2 ሰዎች በመጠባበቅ ላይ · ~20 ደቂቃ
+            </span>
+          </div>
+
+          <div id="carouselDots" class="flex items-center justify-center gap-2 mt-4"></div>
+        </div>
+      </div>
+
+      <div class="px-6 pt-5">
+        <button
+          id="btnBookBarber"
+          onclick="proceedToStep2()"
+          class="btn-primary w-full py-4 px-5 rounded-xl flex items-center justify-between text-[13.5px] font-medium shadow-md"
+        >
+          <span id="btnBookBarberLabel">ይህን ባርበር ይምረጡ</span>
+          <span class="text-[17px] leading-none">→</span>
+        </button>
+        <p id="s1Footer" class="text-center text-[11px] text-taupe mt-3">
+          የወንበር ተራ በየደቂቃው ይዘመናል
+        </p>
+      </div>
+    </section>
+
+    <!-- 2. STEP 2: HAIRCUT STYLE & SERVICES -->
+    <section id="screen-2" class="screen justify-between">
+      <div>
+        <div class="flex items-center justify-between py-2.5 px-3 rounded-xl bg-card border border-hairline mb-4">
+          <div class="flex items-center gap-3 min-w-0">
+            <img
+              id="miniBarberImg"
+              src=""
+              alt="Selected barber"
+              class="w-10 h-10 rounded-full object-cover border border-hairline flex-shrink-0 bg-[#EFE9DD]"
+            />
+            <div class="min-w-0">
+              <p id="s2WithLabel" class="text-[10px] uppercase tracking-wider text-taupe leading-none">ከ</p>
+              <p id="miniBarberName" class="font-serif italic text-[19px] leading-tight text-charcoal truncate">
+                Marcus
+              </p>
+              <p id="miniBarberWait" class="text-[10.5px] text-emerald-700 font-medium leading-tight">
+                2 ሰዎች · ~20 ደቂቃ
+              </p>
+            </div>
+          </div>
+          <button
+            id="s2ChangeBtn"
+            onclick="goToScreen(1)"
+            class="text-[12px] font-medium text-gold hover:text-charcoal transition px-2 py-1"
+          >
+            ቀይር
+          </button>
+        </div>
+
+        <h2 id="s2Title" class="font-serif text-[30px] leading-[1.12] font-normal text-charcoal mb-3">
+          የጸጉር ቅጥ ይምረጡ
+        </h2>
+
+        <div id="servicesList" class="space-y-2.5 pb-4"></div>
+      </div>
+
+      <div class="pt-3 sticky bottom-0 bg-gradient-to-t from-cream via-cream to-transparent pb-1">
+        <button
+          id="btnContinueService"
+          onclick="proceedToStep3()"
+          disabled
+          class="btn-primary w-full py-4 px-5 rounded-xl flex items-center justify-between text-[13.5px] font-medium shadow-md"
+        >
+          <span id="btnContinueServiceLabel">ቅጥ ይምረጡ</span>
+          <span class="text-[17px] leading-none">→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. STEP 3: REVIEW & CONFIRM -->
+    <section id="screen-3" class="screen justify-between">
+      <div>
+        <h2 id="s3Title" class="font-serif text-[30px] leading-[1.12] font-normal text-charcoal mb-4">
+          ቀጠሮዎን ያረጋግጡ
+        </h2>
+
+        <div class="bg-card border border-hairline rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-3 pb-4 border-b border-hairline">
+            <div class="flex items-center gap-3 min-w-0">
+              <img
+                id="confirmBarberImg"
+                src=""
+                alt="Barber"
+                class="w-12 h-14 rounded-t-full rounded-b-md object-cover border border-hairline bg-[#EFE9DD] flex-shrink-0"
+              />
+              <div class="min-w-0">
+                <p id="s3YourBarber" class="text-[10.5px] uppercase tracking-wider text-taupe">ባርበርዎ</p>
+                <p id="confirmBarberName" class="font-serif italic text-[24px] leading-tight text-charcoal truncate">
+                  Marcus
+                </p>
+              </div>
+            </div>
+            <img
+              id="confirmStyleImg"
+              src=""
+              alt="Haircut Style"
+              class="w-14 h-14 rounded-xl object-cover border border-hairline style-thumb flex-shrink-0"
+            />
+          </div>
+
+          <div class="my-4 p-3 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] font-semibold text-amber-900" id="confirmQueueStatus">
+                አሁን 2 ሰዎች በመጠባበቅ ላይ
+              </p>
+              <p class="text-[11px] text-amber-700" id="confirmQueuePosition">
+                የተራ ቁጥርዎ #3 ይሆናል
+              </p>
+            </div>
+            <div class="text-right">
+              <p id="s3EstLabel" class="text-[10px] uppercase tracking-wider text-amber-700">ግምታዊ ጊዜ</p>
+              <p class="text-[14px] font-semibold text-amber-900" id="confirmEstWait">~20 ደቂቃ</p>
+            </div>
+          </div>
+
+          <div class="divide-y divide-hairline text-[13px]">
+            <div class="py-2.5 flex justify-between items-center">
+              <span id="s3ServiceLabel" class="text-taupe">አገልግሎት</span>
+              <span id="confirmServiceName" class="font-medium text-charcoal text-right">ክላሲክ ፌድ</span>
+            </div>
+            <div class="py-2.5 flex justify-between items-center">
+              <span id="s3DurationLabel" class="text-taupe">የቆይታ ጊዜ</span>
+              <span id="confirmDuration" class="font-medium text-charcoal">45 ደቂቃ</span>
+            </div>
+            <div class="py-2.5 flex justify-between items-center">
+              <span id="s3PriceLabel" class="text-taupe">ዋጋ</span>
+              <span id="confirmPrice" class="font-semibold text-charcoal">250 ብር</span>
+            </div>
+            <div class="py-2.5 flex justify-between items-center">
+              <span id="s3ChairLabel" class="text-taupe">ወንበር #</span>
+              <span id="confirmChair" class="font-medium text-charcoal">ወንበር 1</span>
+            </div>
+            <div class="py-2.5 flex justify-between items-center">
+              <span id="s3LocLabel" class="text-taupe">ቦታ</span>
+              <span id="s3LocValue" class="font-medium text-charcoal text-right">Boss Barber ላውንጅ</span>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-4 border-t border-hairline">
+            <label id="s3NameLabel" for="customerNameInput" class="block text-[11px] uppercase tracking-wider text-taupe mb-1.5">
+              ስምዎ
+            </label>
+            <input
+              id="customerNameInput"
+              type="text"
+              value=""
+              placeholder="ስምዎን ያስገቡ"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-hairline text-[14px] text-charcoal focus:outline-none focus:border-gold transition"
+            />
+          </div>
+        </div>
+
+        <button
+          id="s3BackBtn"
+          onclick="goToScreen(2)"
+          class="w-full text-center text-[12px] text-taupe hover:text-charcoal mt-4 transition"
+        >
+          ← ወደ ቅጦች ተመለስ
+        </button>
+      </div>
+
+      <div class="pt-4">
+        <button
+          onclick="confirmBooking()"
+          class="btn-primary w-full py-4 px-5 rounded-xl flex items-center justify-between text-[13.5px] font-medium shadow-md"
+        >
+          <span id="s3ConfirmBtnLabel">ቦታ ይያዙ</span>
+          <span class="text-[17px] leading-none">→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. STEP 4: CONFIRMED & LIVE QUEUE -->
+    <section id="screen-4" class="screen justify-between">
+      <div class="pt-2">
+        <div class="flex justify-center mb-4">
+          <svg width="70" height="70" viewBox="0 0 80 80" fill="none">
+            <circle cx="40" cy="40" r="34" stroke="#C5A880" stroke-width="1.5" class="check-circle" />
+            <path d="M27 41.5L36 50.5L54 31.5" stroke="#1A1A1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="check-mark" />
+          </svg>
+        </div>
+
+        <h2 id="confirmedHeading" class="font-serif text-[30px] leading-[1.15] text-center font-normal text-charcoal">
+          እንጠብቅዎታለን
+        </h2>
+        <p id="s4SubHeading" class="text-[12.5px] text-taupe text-center mt-1.5">
+          የወንበር ቦታዎ በተሳካ ሁኔታ ተይዟል።
+        </p>
+
+        <div class="mt-5 bg-card border border-hairline rounded-2xl p-4 shadow-sm">
+          <div class="flex items-center gap-3 pb-3.5 border-b border-hairline">
+            <img id="finalBarberImg" src="" alt="Barber" class="w-11 h-11 rounded-full object-cover border border-hairline bg-[#EFE9DD]" />
+            <div class="flex-1 min-w-0">
+              <p id="finalServiceText" class="text-[13.5px] font-semibold text-charcoal truncate">ክላሲክ ፌድ</p>
+              <p id="finalBarberMeta" class="text-[11.5px] text-taupe">ከ Marcus · ወንበር 1 · 250 ብር</p>
+            </div>
+            <img id="finalStyleImg" src="" alt="Style" class="w-10 h-10 rounded-lg object-cover border border-hairline style-thumb flex-shrink-0" />
+          </div>
+
+          <div class="pt-4">
+            <div class="flex items-center justify-between mb-2">
+              <span id="s4QueueTitle" class="text-[11px] uppercase tracking-wider text-taupe font-medium">
+                የቀጥታ ተራ መከታተያ
+              </span>
+              <span id="liveBadge" class="text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                በመጠባበቅ ላይ
+              </span>
+            </div>
+
+            <div id="queueVisual" class="flex items-center gap-2 py-2.5"></div>
+
+            <div class="grid grid-cols-2 gap-2.5 mt-2">
+              <div class="p-3 rounded-xl bg-cream border border-hairline text-center">
+                <p id="s4AheadLabel" class="text-[10px] uppercase tracking-wider text-taupe">ከፊትዎ ያሉ ሰዎች</p>
+                <p id="peopleAheadCount" class="font-serif text-[28px] leading-tight text-charcoal mt-0.5">2</p>
+              </div>
+              <div class="p-3 rounded-xl bg-cream border border-hairline text-center">
+                <p id="s4WaitLabel" class="text-[10px] uppercase tracking-wider text-taupe">ግምታዊ ጊዜ</p>
+                <p id="finalEstWait" class="font-serif text-[28px] leading-tight text-charcoal mt-0.5">~20 ደ</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 p-3.5 rounded-2xl bg-[#EFEAE0] border border-hairline">
+          <p id="s4DemoHint" class="text-[11px] font-medium text-taupe mb-2.5 text-center">
+            ሙከራ፡ "ተራዎ ደርሷል!" ማሳወቂያውን ይሞክሩ
+          </p>
+          <button
+            id="btnSimulateNext"
+            onclick="advanceQueue()"
+            class="w-full py-2.5 px-4 rounded-xl bg-card border border-[#D4CBB9] text-[12.5px] font-medium text-charcoal hover:bg-white active:scale-[0.98] transition shadow-sm"
+          >
+            ቀጣዩ ደንበኛ ጨርሷል →
+          </button>
+          <label class="flex items-center justify-center gap-2 mt-2.5 text-[11.5px] text-taupe cursor-pointer">
+            <input type="checkbox" id="autoSimToggle" onchange="toggleAutoSimulation()" class="accent-[#1A1A1A]" />
+            <span id="s4AutoLabel">በየ 6 ሰከንዱ በራስ-ሰር አሳልፍ</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="pt-4">
+        <button
+          id="s4BookAnotherBtn"
+          onclick="resetBooking()"
+          class="w-full py-3.5 px-4 rounded-xl border border-hairline bg-card text-[13px] font-medium text-charcoal hover:border-charcoal transition"
+        >
+          ሌላ ቀጠሮ ይያዙ
+        </button>
+      </div>
+    </section>
+
+    <!-- 5. ADMIN DASHBOARD -->
+    <section id="screen-admin" class="screen justify-between !pb-8">
+      <div class="space-y-4">
+        <div class="flex items-center justify-between pt-1">
+          <div>
+            <p id="admSubtitle" class="text-[10.5px] uppercase tracking-wider text-taupe font-medium">Boss Barber</p>
+            <h2 id="admTitle" class="font-serif text-[28px] leading-tight text-charcoal">
+              የአስተዳዳሪ ዳሽቦርድ
+            </h2>
+          </div>
+          <button
+            type="button"
+            onclick="toggleAdminPanel()"
+            class="px-3 py-1.5 rounded-xl bg-card border border-hairline text-[11.5px] font-medium text-charcoal hover:border-charcoal transition"
+          >
+            <span id="admBackLabel">← ተመለስ</span>
+          </button>
+        </div>
+
+        <div id="adminChairFilters" class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="p-3 rounded-2xl bg-[#1A1A1A] text-[#FCFBF8] shadow-sm">
+            <p id="admKpiIncomeLabel" class="text-[9.5px] uppercase tracking-wider text-[#C5A880]">ጠቅላላ ገቢ</p>
+            <p id="admTotalIncome" class="font-serif text-[22px] leading-tight mt-1">0</p>
+            <p id="admCurrencyUnit" class="text-[10px] text-[#D7CFC1]">ብር</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-card border border-hairline shadow-sm">
+            <p id="admKpiCustLabel" class="text-[9.5px] uppercase tracking-wider text-taupe">ደንበኞች</p>
+            <p id="admTotalCustomers" class="font-serif text-[24px] leading-tight text-charcoal mt-1">0</p>
+            <p id="admTodayUnit" class="text-[10px] text-taupe">ዛሬ</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-card border border-hairline shadow-sm">
+            <p id="admKpiWaitLabel" class="text-[9.5px] uppercase tracking-wider text-taupe">በመጠባበቅ ላይ</p>
+            <p id="admTotalWaiting" class="font-serif text-[24px] leading-tight text-amber-700 mt-1">0</p>
+            <p id="admInQueueUnit" class="text-[10px] text-taupe">ተራ</p>
+          </div>
+        </div>
+
+        <div>
+          <h3 id="admChairsHeading" class="text-[12px] font-semibold uppercase tracking-wider text-taupe mb-2">
+            የወንበር ቁጥጥር እና የእለት ሪፖርት
+          </h3>
+          <div id="adminChairsList" class="space-y-2.5"></div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 id="admLogHeading" class="text-[12px] font-semibold uppercase tracking-wider text-taupe">
+              የቅርብ ጊዜ ሂሳብ መዝገብ
+            </h3>
+            <span id="admLogCount" class="text-[10.5px] text-taupe">0</span>
+          </div>
+          <div id="adminLogList" class="bg-card border border-hairline rounded-2xl divide-y divide-hairline overflow-hidden"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button
+            type="button"
+            onclick="exportAdminCSV()"
+            class="py-3 px-3 rounded-xl bg-card border border-hairline text-[12px] font-semibold text-charcoal hover:border-charcoal transition"
+          >
+            <span id="admExportBtn">⬇ ሪፖርት አውርድ (CSV)</span>
+          </button>
+          <button
+            type="button"
+            onclick="resetDailyReport()"
+            class="py-3 px-3 rounded-xl bg-red-50 border border-red-200 text-[12px] font-semibold text-red-700 hover:bg-red-100 transition"
+          >
+            <span id="admResetBtn">↺ የእለቱን ሪፖርት አጽዳ</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const I18N = {
+      am: {
+        tagline: 'የወንዶች ውበት እና የጸጉር ቤት',
+        enter: 'ይቀጥሉ / Enter',
+        s1Welcome: 'እንኳን ደህና መጡ',
+        s1Title: 'ባርበርዎን ይምረጡ',
+        s1Btn: 'ይህን ባርበር ይምረጡ',
+        s1Footer: 'የወንበር ተራ በየደቂቃው ይዘመናል',
+        chairOpen: 'ወንበሩ ክፍት ነው · ምንም ተራ የለም',
+        waitingCount: (n, m) => `${n} ሰዎች በመጠባበቅ ላይ · ~${m} ደቂቃ`,
+        waitingShort: (n, m) => (n === 0 ? 'አሁን ክፍት ነው' : `${n} ሰዎች · ~${m} ደቂቃ`),
+        s2With: 'ከ',
+        s2Change: 'ቀይር',
+        s2Title: 'የጸጉር ቅጥ ይምረጡ',
+        s2SelectedBadge: 'የተመረጠ ቅጥ',
+        s2SelectBtn: 'ቅጥ ይምረጡ',
+        s2Continue: (p) => `ቀጥል · ${p} ብር`,
+        s3Title: 'ቀጠሮዎን ያረጋግጡ',
+        s3YourBarber: 'ባርበርዎ',
+        s3EstLabel: 'ግምታዊ ጊዜ',
+        s3Service: 'አገልግሎት',
+        s3Duration: 'የቆይታ ጊዜ',
+        s3Price: 'ዋጋ',
+        s3Chair: 'ወንበር #',
+        s3Loc: 'ቦታ',
+        s3LocVal: 'Boss Barber ላውንጅ',
+        s3NameLabel: 'ስምዎ',
+        s3NamePh: 'ስምዎን ያስገቡ',
+        s3Back: '← ወደ ቅጦች ተመለስ',
+        s3Confirm: 'ቦታ ይያዙ',
+        s3QueueOpen: 'ወንበሩ አሁን ክፍት ነው',
+        s3QueueCount: (n) => `አሁን ${n} ሰዎች በመጠባበቅ ላይ`,
+        s3PosOpen: 'ቀጣዩ ተራ የእርስዎ ነው!',
+        s3Pos: (n) => `የተራ ቁጥርዎ #${n + 1} ይሆናል`,
+        now: 'አሁን',
+        minUnit: (m) => `~${m} ደቂቃ`,
+        minShort: (m) => `~${m} ደ`,
+        s4Heading: (name) => `እንጠብቅዎታለን፣ ${name}`,
+        s4Sub: 'የወንበር ቦታዎ በተሳካ ሁኔታ ተይዟል።',
+        s4QueueTitle: 'የቀጥታ ተራ መከታተያ',
+        s4Ahead: 'ከፊትዎ ያሉ ሰዎች',
+        s4Wait: 'ግምታዊ ጊዜ',
+        s4DemoHint: 'ሙከራ፡ "ተራዎ ደርሷል!" ማሳወቂያውን ይሞክሩ',
+        s4NextBtn: 'ቀጣዩ ደንበኛ ጨርሷል →',
+        s4InChairBtn: 'አሁን ወንበር ላይ ነዎት!',
+        s4Auto: 'በየ 6 ሰከንዱ በራስ-ሰር አሳልፍ',
+        s4BookAnother: 'ሌላ ቀጠሮ ይያዙ',
+        badgeWaiting: 'በመጠባበቅ ላይ',
+        badgeNext: 'ቀጣይ ነዎት!',
+        badgeTurn: 'ተራዎ ደርሷል!',
+        badgeCheckedIn: 'ገብተዋል ✓',
+        you: 'እርስዎ',
+        toastTitleNext: 'ተራዎ ደርሷል!',
+        toastTitleNow: 'አሁን ተራዎ ነው!',
+        toastMsgNext: (b, c, s) => `እባክዎ ወደ ${b} ወንበር (${c}) ይምጡ። የ${s} አገልግሎትዎ አሁን ይጀምራል።`,
+        toastMsgNow: (b, c, s) => `${b} በ${c} ላይ ዝግጁ ናቸው። ለ${s} ወደ ወንበሩ ይምጡ።`,
+        toastOk: 'እሺ፣ እየመጣሁ ነው',
+        toastDismiss: 'ዝጋ',
+        guestDefault: 'እንግዳ',
+        priceFmt: (p) => `${p} ብር`,
+        admBtn: 'አስተዳዳሪ',
+        admTitle: 'የአስተዳዳሪ ዳሽቦርድ',
+        admBack: '← ተመለስ',
+        admAllChairs: 'ሁሉም ወንበሮች',
+        admKpiIncome: 'ጠቅላላ ገቢ',
+        admCurrency: 'ብር',
+        admKpiCust: 'ደንበኞች',
+        admToday: 'ዛሬ',
+        admKpiWait: 'በመጠባበቅ ላይ',
+        admInQueue: 'ተራ',
+        admChairsHeading: 'የወንበር ቁጥጥር እና የእለት ሪፖርት',
+        admLogHeading: 'የቅርብ ጊዜ ሂሳብ መዝገብ',
+        admExport: '⬇ ሪፖርት አውርድ (CSV)',
+        admReset: '↺ የእለቱን ሪፖርት አጽዳ',
+        admAddWalkin: '+ ተራ ጨምር',
+        admCompleteCut: '✓ አገልግሎት ጨርስ',
+        admDailyIncome: 'የእለት ገቢ',
+        admDailyCust: 'የእለት ደንበኛ',
+        admEmptyLog: 'ምንም የተመዘገበ ሂሳብ የለም',
+      },
+      en: {
+        tagline: "Men's Luxury Grooming",
+        enter: 'Enter / ይቀጥሉ',
+        s1Welcome: 'Welcome, Gentleman',
+        s1Title: 'Choose your barber',
+        s1Btn: 'Select this barber',
+        s1Footer: 'Live walk-in queue updates every minute',
+        chairOpen: 'Chair open now · No wait',
+        waitingCount: (n, m) => `${n} waiting in chair · ~${m} min`,
+        waitingShort: (n, m) => (n === 0 ? 'Available now' : `${n} waiting · ~${m} min`),
+        s2With: 'With',
+        s2Change: 'Change',
+        s2Title: 'Choose your style',
+        s2SelectedBadge: 'Selected Style',
+        s2SelectBtn: 'Select a style',
+        s2Continue: (p) => `Continue · ${p} ETB`,
+        s3Title: 'Confirm your reservation',
+        s3YourBarber: 'Your barber',
+        s3EstLabel: 'Est. wait',
+        s3Service: 'Service',
+        s3Duration: 'Duration',
+        s3Price: 'Price',
+        s3Chair: 'Chair #',
+        s3Loc: 'Location',
+        s3LocVal: 'Boss Barber Lounge',
+        s3NameLabel: 'Your Name',
+        s3NamePh: 'Enter your name',
+        s3Back: '← Back to styles',
+        s3Confirm: 'Book Spot',
+        s3QueueOpen: 'Chair is currently open',
+        s3QueueCount: (n) => `Currently ${n} ${n === 1 ? 'person' : 'people'} waiting`,
+        s3PosOpen: 'You are next in line!',
+        s3Pos: (n) => `You will be #${n + 1} in line`,
+        now: 'Now',
+        minUnit: (m) => `~${m} min`,
+        minShort: (m) => `~${m}m`,
+        s4Heading: (name) => `We're waiting for you, ${name}`,
+        s4Sub: 'Your chair spot is officially reserved.',
+        s4QueueTitle: 'Live Queue Tracker',
+        s4Ahead: 'People ahead',
+        s4Wait: 'Est. wait',
+        s4DemoHint: 'Demo: Test the "You\'re Next!" pop-up notification',
+        s4NextBtn: 'Next customer finishes →',
+        s4InChairBtn: 'You are in the chair!',
+        s4Auto: 'Auto-advance every 6 seconds',
+        s4BookAnother: 'Book Another Appointment',
+        badgeWaiting: 'Waiting',
+        badgeNext: "You're Next!",
+        badgeTurn: "It's Your Turn!",
+        badgeCheckedIn: 'Checked In ✓',
+        you: 'YOU',
+        toastTitleNext: "You're Next!",
+        toastTitleNow: "It's Your Turn!",
+        toastMsgNext: (b, c, s) => `Please head to ${b}'s chair (${c}). Your ${s} is coming up right now.`,
+        toastMsgNow: (b, c, s) => `${b} is ready at ${c}. Come on up for your ${s}.`,
+        toastOk: "OK, I'm on my way",
+        toastDismiss: 'Dismiss',
+        guestDefault: 'Guest',
+        priceFmt: (p) => `${p} ETB`,
+        admBtn: 'Admin',
+        admTitle: 'Admin Dashboard',
+        admBack: '← Back',
+        admAllChairs: 'All Chairs',
+        admKpiIncome: 'Total Income',
+        admCurrency: 'ETB',
+        admKpiCust: 'Customers',
+        admToday: 'Today',
+        admKpiWait: 'Waiting',
+        admInQueue: 'In Queue',
+        admChairsHeading: 'Chair Control & Daily Report',
+        admLogHeading: 'Recent Completed Cuts',
+        admExport: '⬇ Export CSV',
+        admReset: '↺ Reset Day',
+        admAddWalkin: '+ Walk-in',
+        admCompleteCut: '✓ Complete Cut',
+        admDailyIncome: 'Daily Income',
+        admDailyCust: 'Customers',
+        admEmptyLog: 'No completed cuts yet',
+      }
+    };
+
+    const BARBERS = [
+      {
+        id: 0, name: 'Marcus',
+        role: { en: 'Master Fade & Razor · 10 yrs', am: 'ማስተር ፌድ እና ምላጭ · 10 ዓመት' },
+        chair: { en: 'Chair 1', am: 'ወንበር 1' }, waiting: 2, minsPerPerson: 10,
+        img: 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=600&q=80',
+        initials: 'M', bg: '#D9CFC0'
+      },
+      {
+        id: 1, name: 'Daniel',
+        role: { en: 'Classic Scissor & Beard · 8 yrs', am: 'ክላሲክ መቀስ እና ጢም · 8 ዓመት' },
+        chair: { en: 'Chair 2', am: 'ወንበር 2' }, waiting: 1, minsPerPerson: 12,
+        img: 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=600&q=80',
+        initials: 'D', bg: '#CFC6B8'
+      },
+      {
+        id: 2, name: 'Alex',
+        role: { en: 'Modern Texture & Lineup · 6 yrs', am: 'ዘመናዊ ቁረጥ እና ላይንአፕ · 6 ዓመት' },
+        chair: { en: 'Chair 3', am: 'ወንበር 3' }, waiting: 3, minsPerPerson: 9,
+        img: 'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=600&q=80',
+        initials: 'A', bg: '#DFD6C7'
+      },
+      {
+        id: 3, name: 'David',
+        role: { en: 'Traditional Hot Towel & Styling · 12 yrs', am: 'ባህላዊ ሙቅ ፎጣ እና ስታይሊንግ · 12 ዓመት' },
+        chair: { en: 'Chair 4', am: 'ወንበር 4' }, waiting: 0, minsPerPerson: 10,
+        img: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=600&q=80',
+        initials: 'DV', bg: '#D4CABB'
+      }
+    ];
+
+    const SERVICES = [
+      { id: 0, name: { am: 'ክላሲክ ፌድ', en: 'Classic Fade' }, desc: { am: 'ጥርት ያለ ፌድ፣ ላይንአፕ እና ስታይሊንግ', en: 'Precision fade, razor lineup & styling' }, duration: { am: '40 ደቂቃ', en: '40 min' }, price: 250, img: 'https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=300&q=80' },
+      { id: 1, name: { am: 'ስኪን ፌድ እና ጢም', en: 'Skin Fade & Beard' }, desc: { am: 'ሙሉ ስኪን ፌድ፣ ሙቅ ፎጣ እና የጢም ቅርፅ', en: 'Full skin fade, hot towel & sculpted beard' }, duration: { am: '1 ሰዓት', en: '1 hr' }, price: 400, img: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=300&q=80' },
+      { id: 2, name: { am: 'ቴፐር ቁረጥ', en: 'Taper Cut' }, desc: { am: 'በጎን እና በጀርባ ለስላሳ ቴፐር ቁረጥ', en: 'Clean neck & temple taper finish' }, duration: { am: '35 ደቂቃ', en: '35 min' }, price: 300, img: 'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=300&q=80' },
+      { id: 3, name: { am: 'ባዝ ከት እና ላይንአፕ', en: 'Buzz Cut & Lineup' }, desc: { am: 'በማሽን ቁረጥ እና ስለታም ላይንአፕ', en: 'Crisp clipper cut with sharp edge-up' }, duration: { am: '25 ደቂቃ', en: '25 min' }, price: 200, img: 'https://images.unsplash.com/photo-1519345182560-3f2917c472ef?auto=format&fit=crop&w=300&q=80' },
+      { id: 4, name: { am: 'በመቀስ መቆረጥ', en: 'Scissor Cut' }, desc: { am: 'እጥበት፣ በመቀስ ማስተካከያ እና ስታይሊንግ', en: 'Wash, scissor styling & matte finish' }, duration: { am: '45 ደቂቃ', en: '45 min' }, price: 350, img: 'https://images.unsplash.com/photo-1605497788044-5a32c7078486?auto=format&fit=crop&w=300&q=80' },
+      { id: 5, name: { am: 'ሮያል ፂም መላጫ', en: 'Royal Shave & Facial' }, desc: { am: 'ሙቅ ፎጣ፣ የጢም ዘይት እና የፊት ማሳጅ', en: 'Hot towel, beard oils & facial refresh' }, duration: { am: '45 ደቂቃ', en: '45 min' }, price: 450, img: 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=300&q=80' }
+    ];
+
+    const state = {
+      lang: 'am',
+      barberIndex: 0,
+      serviceIndex: null,
+      customerName: '',
+      customerPhone: '',
+      tgUserId: null,
+      isAdminMode: false,
+      queueAhead: 2,
+      autoTimer: null,
+      notifiedForTurn: false,
+      adminOpen: false,
+      previousScreenStep: 1,
+      adminFilterChair: 'all',
+      transactions: [
+        { id: 1, barberId: 0, customer: 'Dawit T.', serviceIdx: 1, price: 400, time: '09:30' },
+        { id: 2, barberId: 1, customer: 'Abel M.', serviceIdx: 0, price: 250, time: '10:15' },
+        { id: 3, barberId: 0, customer: 'Yonas K.', serviceIdx: 0, price: 250, time: '11:00' },
+        { id: 4, barberId: 2, customer: 'Biniam A.', serviceIdx: 2, price: 300, time: '11:40' },
+        { id: 5, barberId: 3, customer: 'Samuel G.', serviceIdx: 5, price: 450, time: '12:20' },
+        { id: 6, barberId: 1, customer: 'Robel S.', serviceIdx: 4, price: 350, time: '13:05' },
+      ]
+    };
+
+    function t() { return I18N[state.lang]; }
+
+    function setLanguage(lang) {
+      if (state.lang === lang) return;
+      state.lang = lang;
+      document.getElementById('langAmBtn').classList.toggle('active', lang === 'am');
+      document.getElementById('langEnBtn').classList.toggle('active', lang === 'en');
+      applyLanguage();
+    }
+
+    function applyLanguage() {
+      const tr = t();
+      const b = BARBERS[state.barberIndex];
+      document.getElementById('splashTagline').textContent = tr.tagline;
+      document.getElementById('splashEnterBtn').textContent = tr.enter;
+      document.getElementById('s1Welcome').textContent = tr.s1Welcome;
+      document.getElementById('s1Title').textContent = tr.s1Title;
+      document.getElementById('s1Footer').textContent = tr.s1Footer;
+      updateBarberInfo(state.barberIndex);
+
+      document.getElementById('s2WithLabel').textContent = tr.s2With;
+      document.getElementById('s2ChangeBtn').textContent = tr.s2Change;
+      document.getElementById('s2Title').textContent = tr.s2Title;
+      const waitMin = b.waiting * b.minsPerPerson;
+      document.getElementById('miniBarberWait').textContent = tr.waitingShort(b.waiting, waitMin);
+      renderServices();
+      document.getElementById('btnContinueServiceLabel').textContent =
+        state.serviceIndex !== null ? tr.s2Continue(SERVICES[state.serviceIndex].price) : tr.s2SelectBtn;
+
+      document.getElementById('s3Title').textContent = tr.s3Title;
+      document.getElementById('s3YourBarber').textContent = tr.s3YourBarber;
+      document.getElementById('s3EstLabel').textContent = tr.s3EstLabel;
+      document.getElementById('s3ServiceLabel').textContent = tr.s3Service;
+      document.getElementById('s3DurationLabel').textContent = tr.s3Duration;
+      document.getElementById('s3PriceLabel').textContent = tr.s3Price;
+      document.getElementById('s3ChairLabel').textContent = tr.s3Chair;
+      document.getElementById('s3LocLabel').textContent = tr.s3Loc;
+      document.getElementById('s3LocValue').textContent = tr.s3LocVal;
+      document.getElementById('s3NameLabel').textContent = tr.s3NameLabel;
+      document.getElementById('customerNameInput').placeholder = tr.s3NamePh;
+      document.getElementById('s3BackBtn').textContent = tr.s3Back;
+      document.getElementById('s3ConfirmBtnLabel').textContent = tr.s3Confirm;
+      if (state.serviceIndex !== null) populateStep3Details();
+
+      const displayName = state.customerName || tr.guestDefault;
+      document.getElementById('confirmedHeading').textContent = tr.s4Heading(displayName);
+      document.getElementById('s4SubHeading').textContent = tr.s4Sub;
+      document.getElementById('s4QueueTitle').textContent = tr.s4QueueTitle;
+      document.getElementById('s4AheadLabel').textContent = tr.s4Ahead;
+      document.getElementById('s4WaitLabel').textContent = tr.s4Wait;
+      document.getElementById('s4DemoHint').textContent = tr.s4DemoHint;
+      document.getElementById('s4AutoLabel').textContent = tr.s4Auto;
+      document.getElementById('s4BookAnotherBtn').textContent = tr.s4BookAnother;
+      if (state.serviceIndex !== null) {
+        const s = SERVICES[state.serviceIndex];
+        document.getElementById('finalServiceText').textContent = s.name[state.lang];
+        document.getElementById('finalBarberMeta').textContent =
+          `${tr.s2With} ${b.name} · ${b.chair[state.lang]} · ${tr.priceFmt(s.price)}`;
+      }
+      updateLiveQueueUI();
+
+      document.getElementById('toastPrimaryBtn').textContent = tr.toastOk;
+      document.getElementById('toastDismissBtn').textContent = tr.toastDismiss;
+      document.getElementById('adminBtnLabel').textContent = tr.admBtn;
+      if (state.adminOpen) renderAdminDashboard();
+    }
+
+    function createAvatarFallback(name, initials, bg) {
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+        `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='500' viewBox='0 0 400 500'>
+          <rect width='400' height='500' fill='${bg || '#D9CFC0'}'/>
+          <text x='50%' y='52%' dominant-baseline='middle' text-anchor='middle' font-family='Georgia, serif' font-size='96' fill='#5E5548'>${initials || name[0]}</text>
+        </svg>`
+      )}`;
+    }
+
+    function renderCarousel() {
+      const track = document.getElementById('barberCarousel');
+      const dots = document.getElementById('carouselDots');
+      if (!track || !dots) return;
+
+      track.innerHTML = BARBERS.map((b, i) => `
+        <div class="barber-slide ${i === state.barberIndex ? 'active' : ''}" onclick="selectBarber(${i})" data-index="${i}">
+          <div class="arch-frame" id="arch-${i}">
+            <img src="${b.img}" alt="${b.name}" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='${createAvatarFallback(b.name, b.initials, b.bg)}'" />
+            <div class="shimmer-overlay"></div>
+          </div>
+        </div>
+      `).join('');
+
+      dots.innerHTML = BARBERS.map((_, i) => `
+        <button type="button" class="dot ${i === state.barberIndex ? 'active' : ''}" onclick="selectBarber(${i})" aria-label="Barber ${i + 1}"></button>
+      `).join('');
+
+      let scrollTimeout;
+      track.addEventListener('scroll', () => {
+        clearTimeout(scrollTimeout);
+        scrollTimeout = setTimeout(() => {
+          const trackRect = track.getBoundingClientRect();
+          const centerX = trackRect.left + trackRect.width / 2;
+          let closestIndex = state.barberIndex;
+          let minDist = Infinity;
+          track.querySelectorAll('.barber-slide').forEach((slide, i) => {
+            const rect = slide.getBoundingClientRect();
+            const dist = Math.abs(centerX - (rect.left + rect.width / 2));
+            if (dist < minDist) { minDist = dist; closestIndex = i; }
+          });
+          if (closestIndex !== state.barberIndex) setActiveBarber(closestIndex, false);
+        }, 80);
+      });
+      updateBarberInfo(state.barberIndex);
+    }
+
+    function selectBarber(index) { setActiveBarber(index, true); }
+
+    function setActiveBarber(index, shouldScroll) {
+      state.barberIndex = index;
+      const track = document.getElementById('barberCarousel');
+      const slides = track.querySelectorAll('.barber-slide');
+      slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
+      document.querySelectorAll('#carouselDots .dot').forEach((dot, i) => dot.classList.toggle('active', i === index));
+      const arch = document.getElementById(`arch-${index}`);
+      if (arch) {
+        arch.classList.remove('shimmer-run');
+        void arch.offsetWidth;
+        arch.classList.add('shimmer-run');
+      }
+      if (shouldScroll && slides[index]) {
+        const slide = slides[index];
+        track.scrollTo({ left: slide.offsetLeft - (track.clientWidth / 2) + (slide.clientWidth / 2), behavior: 'smooth' });
+      }
+      updateBarberInfo(index);
+    }
+
+    function updateBarberInfo(index) {
+      const b = BARBERS[index];
+      const tr = t();
+      const waitMin = b.waiting * b.minsPerPerson;
+      document.getElementById('selectedBarberName').textContent = b.name;
+      document.getElementById('selectedBarberRole').textContent = b.role[state.lang];
+      document.getElementById('btnBookBarberLabel').textContent = tr.s1Btn;
+      const dot = document.getElementById('selectedQueueDot');
+      const txt = document.getElementById('selectedQueueText');
+      if (b.waiting === 0) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 pulse-dot';
+        txt.textContent = tr.chairOpen;
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500 pulse-dot';
+        txt.textContent = tr.waitingCount(b.waiting, waitMin);
+      }
+    }
+
+    function proceedToStep2() {
+      const b = BARBERS[state.barberIndex];
+      const tr = t();
+      const arch = document.getElementById(`arch-${state.barberIndex}`);
+      if (arch) {
+        arch.classList.add('zoom-out-select');
+        setTimeout(() => arch.classList.remove('zoom-out-select'), 600);
+      }
+      document.getElementById('miniBarberImg').src = b.img;
+      document.getElementById('miniBarberImg').onerror = function() { this.src = createAvatarFallback(b.name, b.initials, b.bg); };
+      document.getElementById('miniBarberName').textContent = b.name;
+      document.getElementById('miniBarberWait').textContent = tr.waitingShort(b.waiting, b.waiting * b.minsPerPerson);
+      setTimeout(() => goToScreen(2), 260);
+    }
+
+    function createStyleFallback() {
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+        `<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'>
+          <rect width='120' height='120' fill='#E5DCCB'/>
+          <text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-size='38' fill='#857C6E'>✂</text>
+        </svg>`
+      )}`;
+    }
+
+    function renderServices() {
+      const container = document.getElementById('servicesList');
+      const tr = t();
+      const fallback = createStyleFallback();
+      container.innerHTML = SERVICES.map((s, i) => `
+        <button type="button" onclick="selectService(${i})" class="service-card w-full text-left ${state.serviceIndex === i ? 'selected' : ''}" data-service="${i}">
+          <div class="px-3.5 py-3 flex items-center gap-3">
+            <span class="radio-ring"><span class="radio-dot"></span></span>
+            <div class="flex-1 min-w-0">
+              <p class="text-[14px] font-semibold text-charcoal leading-snug truncate uppercase tracking-wide">${s.name[state.lang]}</p>
+              <p class="text-[11px] text-taupe leading-snug mt-0.5 line-clamp-1">${s.desc[state.lang]}</p>
+            </div>
+            <div class="text-right flex-shrink-0 pl-2">
+              <p class="text-[13.5px] font-bold text-charcoal leading-tight">${tr.priceFmt(s.price)}</p>
+              <p class="text-[10.5px] text-taupe leading-tight mt-0.5">${s.duration[state.lang]}</p>
+            </div>
+          </div>
+          <div class="service-expand">
+            <div class="relative mx-2.5 mb-2.5 rounded-xl overflow-hidden style-thumb">
+              <img src="${s.img}" alt="${s.name[state.lang]}" class="service-expand-img" onerror="this.onerror=null; this.src='${fallback}'" />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent"></div>
+              <div class="absolute bottom-2.5 left-3 right-3 flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-gold flex-shrink-0"></span>
+                <span class="text-[11px] font-semibold tracking-wider uppercase text-white truncate">${s.name[state.lang]} · ${s.desc[state.lang]}</span>
+              </div>
+            </div>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function selectService(index) {
+      state.serviceIndex = index;
+      const s = SERVICES[index];
+      document.querySelectorAll('#servicesList .service-card').forEach((el, i) => el.classList.toggle('selected', i === index));
+      const btn = document.getElementById('btnContinueService');
+      btn.disabled = false;
+      document.getElementById('btnContinueServiceLabel').textContent = t().s2Continue(s.price);
+    }
+
+    function populateStep3Details() {
+      const b = BARBERS[state.barberIndex];
+      const s = SERVICES[state.serviceIndex];
+      const tr = t();
+      const waitMin = b.waiting * b.minsPerPerson;
+      const img = document.getElementById('confirmBarberImg');
+      img.src = b.img;
+      img.onerror = function() { this.src = createAvatarFallback(b.name, b.initials, b.bg); };
+      const sImg = document.getElementById('confirmStyleImg');
+      sImg.src = s.img;
+      sImg.onerror = function() { this.src = createStyleFallback(); };
+      document.getElementById('confirmBarberName').textContent = b.name;
+      document.getElementById('confirmQueueStatus').textContent = b.waiting === 0 ? tr.s3QueueOpen : tr.s3QueueCount(b.waiting);
+      document.getElementById('confirmQueuePosition').textContent = b.waiting === 0 ? tr.s3PosOpen : tr.s3Pos(b.waiting);
+      document.getElementById('confirmEstWait').textContent = b.waiting === 0 ? tr.now : tr.minUnit(waitMin);
+      document.getElementById('confirmServiceName').textContent = s.name[state.lang];
+      document.getElementById('confirmDuration').textContent = s.duration[state.lang];
+      document.getElementById('confirmPrice').textContent = tr.priceFmt(s.price);
+      document.getElementById('confirmChair').textContent = b.chair[state.lang];
+    }
+
+    function proceedToStep3() {
+      if (state.serviceIndex === null) return;
+      populateStep3Details();
+      goToScreen(3);
+    }
+
+    function confirmBooking() {
+      const tr = t();
+      state.customerName = document.getElementById('customerNameInput').value.trim() || tr.guestDefault;
+      const b = BARBERS[state.barberIndex];
+      const s = SERVICES[state.serviceIndex];
+      state.queueAhead = b.waiting;
+      state.notifiedForTurn = false;
+      document.getElementById('confirmedHeading').textContent = tr.s4Heading(state.customerName);
+      const img = document.getElementById('finalBarberImg');
+      img.src = b.img;
+      img.onerror = function() { this.src = createAvatarFallback(b.name, b.initials, b.bg); };
+      const fImg = document.getElementById('finalStyleImg');
+      fImg.src = s.img;
+      fImg.onerror = function() { this.src = createStyleFallback(); };
+      document.getElementById('finalServiceText').textContent = s.name[state.lang];
+      document.getElementById('finalBarberMeta').textContent = `${tr.s2With} ${b.name} · ${b.chair[state.lang]} · ${tr.priceFmt(s.price)}`;
+      updateLiveQueueUI();
+      goToScreen(4);
+      if (state.queueAhead <= 1) setTimeout(() => showTurnToast(), 1100);
+    }
+
+    function updateLiveQueueUI() {
+      const b = BARBERS[state.barberIndex];
+      const tr = t();
+      const n = state.queueAhead;
+      const waitMin = n * b.minsPerPerson;
+      document.getElementById('peopleAheadCount').textContent = n;
+      document.getElementById('finalEstWait').textContent = n === 0 ? tr.now : tr.minShort(waitMin);
+      const badge = document.getElementById('liveBadge');
+      if (n === 0) {
+        badge.className = 'text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        badge.textContent = tr.badgeTurn;
+      } else if (n === 1) {
+        badge.className = 'text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        badge.textContent = tr.badgeNext;
+      } else {
+        badge.className = 'text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-stone-200 text-stone-700';
+        badge.textContent = tr.badgeWaiting;
+      }
+      let nodes = '';
+      for (let i = 0; i < n; i++) {
+        nodes += `<div class="w-7 h-7 rounded-full bg-[#DFD7C8] border border-[#CBBFA9] flex items-center justify-center text-[10px] font-medium text-[#6B6153]">${i + 1}</div><div class="flex-1 h-[2px] bg-[#E2DBD0]"></div>`;
+      }
+      nodes += `<div class="px-3 py-1 rounded-full ${n === 0 ? 'bg-emerald-700' : 'bg-[#1A1A1A]'} text-[#FCFBF8] text-[10.5px] font-semibold">${tr.you}</div>`;
+      document.getElementById('queueVisual').innerHTML = nodes;
+      const btn = document.getElementById('btnSimulateNext');
+      if (n === 0) { btn.disabled = true; btn.textContent = tr.s4InChairBtn; btn.classList.add('opacity-60'); }
+      else { btn.disabled = false; btn.textContent = tr.s4NextBtn; btn.classList.remove('opacity-60'); }
+    }
+
+    function advanceQueue() {
+      if (state.queueAhead <= 0) return;
+      state.queueAhead -= 1;
+      updateLiveQueueUI();
+      if (state.queueAhead === 1 && !state.notifiedForTurn) { state.notifiedForTurn = true; showTurnToast(); }
+      else if (state.queueAhead === 0) showTurnToast();
+    }
+
+    function toggleAutoSimulation() {
+      if (document.getElementById('autoSimToggle').checked) {
+        state.autoTimer = setInterval(() => {
+          if (state.queueAhead > 0) advanceQueue();
+          else { clearInterval(state.autoTimer); document.getElementById('autoSimToggle').checked = false; }
+        }, 6000);
+      } else if (state.autoTimer) { clearInterval(state.autoTimer); state.autoTimer = null; }
+    }
+
+    function playChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.55);
+      } catch (e) {}
+    }
+
+    function showTurnToast() {
+      const b = BARBERS[state.barberIndex];
+      const s = SERVICES[state.serviceIndex];
+      const tr = t();
+      const isNow = state.queueAhead === 0;
+      document.getElementById('toastTitle').textContent = isNow ? tr.toastTitleNow : tr.toastTitleNext;
+      document.getElementById('toastMessage').textContent = isNow ? tr.toastMsgNow(b.name, b.chair[state.lang], s.name[state.lang]) : tr.toastMsgNext(b.name, b.chair[state.lang], s.name[state.lang]);
+      document.getElementById('toastPrimaryBtn').textContent = tr.toastOk;
+      document.getElementById('toastDismissBtn').textContent = tr.toastDismiss;
+      document.getElementById('turnToast').classList.add('show');
+      playChime();
+    }
+
+    function hideTurnToast() { document.getElementById('turnToast').classList.remove('show'); }
+
+    function handleOnMyWay() {
+      hideTurnToast();
+      const badge = document.getElementById('liveBadge');
+      badge.className = 'text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+      badge.textContent = t().badgeCheckedIn;
+    }
+
+    function resetBooking() {
+      if (state.autoTimer) { clearInterval(state.autoTimer); state.autoTimer = null; }
+      document.getElementById('autoSimToggle').checked = false;
+      hideTurnToast();
+      state.serviceIndex = null;
+      const btn = document.getElementById('btnContinueService');
+      btn.disabled = true;
+      document.getElementById('btnContinueServiceLabel').textContent = t().s2SelectBtn;
+      renderServices();
+      goToScreen(1);
+    }
+
+    function toggleAdminPanel() {
+      const adminScreen = document.getElementById('screen-admin');
+      const stepInd = document.getElementById('stepIndicator');
+      if (!state.adminOpen) {
+        const active = document.querySelector('.screen.active');
+        if (active && active.id.startsWith('screen-')) {
+          const parsed = parseInt(active.id.replace('screen-', ''), 10);
+          if (!isNaN(parsed)) state.previousScreenStep = parsed;
+        }
+        state.adminOpen = true;
+        document.querySelectorAll('.screen').forEach(el => el.classList.remove('active', 'leaving'));
+        adminScreen.classList.add('active');
+        stepInd.textContent = 'ADMIN';
+        renderAdminDashboard();
+      } else {
+        state.adminOpen = false;
+        adminScreen.classList.remove('active', 'leaving');
+        const target = document.getElementById(`screen-${state.previousScreenStep || 1}`);
+        if (target) target.classList.add('active');
+        stepInd.textContent = `${state.previousScreenStep || 1} / 4`;
+        updateBarberInfo(state.barberIndex);
+      }
+    }
+
+    function setAdminFilter(chairVal) { state.adminFilterChair = chairVal; renderAdminDashboard(); }
+    function adminAddWalkin(barberId) { BARBERS[barberId].waiting += 1; updateBarberInfo(state.barberIndex); renderAdminDashboard(); }
+    function adminCompleteCut(barberId) {
+      const b = BARBERS[barberId];
+      if (b.waiting > 0) b.waiting -= 1;
+      const svc = SERVICES[barberId % SERVICES.length];
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      state.transactions.unshift({ id: Date.now(), barberId: b.id, customer: t().guestDefault, serviceIdx: svc.id, price: svc.price, time: timeStr });
+      updateBarberInfo(state.barberIndex);
+      renderAdminDashboard();
+    }
+    function resetDailyReport() { state.transactions = []; renderAdminDashboard(); }
+    function exportAdminCSV() {
+      const rows = [['Time', 'Chair', 'Barber', 'Customer', 'Service', 'Price (ETB)']];
+      state.transactions.forEach(tx => rows.push([tx.time, BARBERS[tx.barberId].chair.en, BARBERS[tx.barberId].name, tx.customer, SERVICES[tx.serviceIdx].name.en, tx.price]));
+      const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `boss-barber-daily-report.csv`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    }
+
+    function renderAdminDashboard() {
+      const tr = t();
+      const filter = state.adminFilterChair;
+      document.getElementById('admTitle').textContent = tr.admTitle;
+      document.getElementById('admBackLabel').textContent = tr.admBack;
+      document.getElementById('admKpiIncomeLabel').textContent = tr.admKpiIncome;
+      document.getElementById('admCurrencyUnit').textContent = tr.admCurrency;
+      document.getElementById('admKpiCustLabel').textContent = tr.admKpiCust;
+      document.getElementById('admTodayUnit').textContent = tr.admToday;
+      document.getElementById('admKpiWaitLabel').textContent = tr.admKpiWait;
+      document.getElementById('admInQueueUnit').textContent = tr.admInQueue;
+      document.getElementById('admChairsHeading').textContent = tr.admChairsHeading;
+      document.getElementById('admLogHeading').textContent = tr.admLogHeading;
+      document.getElementById('admExportBtn').textContent = tr.admExport;
+      document.getElementById('admResetBtn').textContent = tr.admReset;
+
+      document.getElementById('adminChairFilters').innerHTML = `
+        <button type="button" onclick="setAdminFilter('all')" class="filter-pill ${filter === 'all' ? 'active' : ''}">${tr.admAllChairs}</button>
+        ${BARBERS.map(b => `<button type="button" onclick="setAdminFilter(${b.id})" class="filter-pill ${filter === b.id ? 'active' : ''}">${b.chair[state.lang]} · ${b.name}</button>`).join('')}
+      `;
+
+      const filteredTx = filter === 'all' ? state.transactions : state.transactions.filter(tx => tx.barberId === filter);
+      const filteredBarbers = filter === 'all' ? BARBERS : BARBERS.filter(b => b.id === filter);
+      document.getElementById('admTotalIncome').textContent = filteredTx.reduce((sum, tx) => sum + tx.price, 0).toLocaleString();
+      document.getElementById('admTotalCustomers').textContent = filteredTx.length;
+      document.getElementById('admTotalWaiting').textContent = filteredBarbers.reduce((sum, b) => sum + b.waiting, 0);
+      document.getElementById('admLogCount').textContent = filteredTx.length;
+
+      document.getElementById('adminChairsList').innerHTML = filteredBarbers.map(b => {
+        const bTx = state.transactions.filter(tx => tx.barberId === b.id);
+        const bIncome = bTx.reduce((sum, tx) => sum + tx.price, 0);
+        return `
+          <div class="bg-card border border-hairline rounded-2xl p-3.5 shadow-sm">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img src="${b.img}" alt="${b.name}" class="w-10 h-10 rounded-full object-cover border border-hairline bg-[#EFE9DD]" onerror="this.onerror=null; this.src='${createAvatarFallback(b.name, b.initials, b.bg)}'" />
+                <div class="min-w-0">
+                  <p class="text-[13.5px] font-semibold text-charcoal truncate">${b.chair[state.lang]} · ${b.name}</p>
+                  <p class="text-[11px] text-taupe">${b.waiting} ${tr.admInQueue}</p>
+                </div>
+              </div>
+              <div class="text-right">
+                <p class="text-[13px] font-bold text-charcoal">${tr.priceFmt(bIncome)}</p>
+                <p class="text-[10.5px] text-taupe">${bTx.length} ${tr.admDailyCust}</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-hairline">
+              <button type="button" onclick="adminAddWalkin(${b.id})" class="py-1.5 px-2.5 rounded-lg bg-cream border border-hairline text-[11px] font-semibold text-charcoal hover:border-charcoal transition">${tr.admAddWalkin}</button>
+              <button type="button" onclick="adminCompleteCut(${b.id})" class="py-1.5 px-2.5 rounded-lg bg-[#1A1A1A] text-[#FCFBF8] text-[11px] font-semibold hover:bg-[#2B2623] transition">${tr.admCompleteCut}</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('adminLogList').innerHTML = filteredTx.length === 0
+        ? `<p class="p-4 text-center text-[12px] text-taupe">${tr.admEmptyLog}</p>`
+        : filteredTx.slice(0, 10).map(tx => `
+          <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 text-[12px]">
+            <div class="min-w-0">
+              <p class="font-medium text-charcoal truncate">${tx.customer} · ${SERVICES[tx.serviceIdx].name[state.lang]}</p>
+              <p class="text-[10.5px] text-taupe">${tx.time} · ${BARBERS[tx.barberId].chair[state.lang]} (${BARBERS[tx.barberId].name})</p>
+            </div>
+            <span class="font-semibold text-charcoal whitespace-nowrap">${tr.priceFmt(tx.price)}</span>
+          </div>
+        `).join('');
+    }
+
+    function enterApp() {
+      const splash = document.getElementById('splashScreen');
+      if (splash) splash.classList.add('hidden-splash');
+    }
+
+    function goToScreen(step) {
+      state.adminOpen = false;
+      state.previousScreenStep = step;
+      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active', 'leaving'));
+      const target = document.getElementById(`screen-${step}`);
+      if (target) target.classList.add('active');
+      const stepInd = document.getElementById('stepIndicator');
+      if (stepInd) stepInd.textContent = `${step} / 4`;
+      const shell = document.getElementById('appShell');
+      if (shell) shell.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function initTelegramAndMode() {
+      const params = new URLSearchParams(window.location.search);
+      const mode = params.get('mode');
+      const urlPhone = params.get('phone');
+      const urlName = params.get('name');
+      const urlTgId = params.get('tg_id');
+
+      const tg = window.Telegram && window.Telegram.WebApp;
+      if (tg) {
+        tg.ready();
+        tg.expand();
+        const tgUser = tg.initDataUnsafe && tg.initDataUnsafe.user;
+        if (tgUser) {
+          state.tgUserId = tgUser.id;
+          if (!urlName) state.customerName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ');
+        }
+      }
+
+      if (urlTgId) state.tgUserId = urlTgId;
+      if (urlPhone) state.customerPhone = decodeURIComponent(urlPhone);
+      if (urlName) state.customerName = decodeURIComponent(urlName);
+
+      const nameInput = document.getElementById('customerNameInput');
+      if (nameInput && state.customerName) nameInput.value = state.customerName;
+
+      if (mode === 'admin') {
+        state.isAdminMode = true;
+        document.getElementById('adminToggleBtn').classList.remove('hidden');
+        const splash = document.getElementById('splashScreen');
+        if (splash) splash.classList.add('hidden-splash');
+        toggleAdminPanel();
+      } else {
+        state.isAdminMode = false;
+        document.getElementById('adminToggleBtn').classList.add('hidden');
+      }
+    }
+
+    renderCarousel();
+    renderServices();
+    applyLanguage();
+    initTelegramAndMode();
+  </script>
+</body>
+</html>
