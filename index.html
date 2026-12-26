@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Boss Barber — Men's Grooming & Barbershop</title>
+  <title>__SHOP_NAME__ — Men's Grooming & Barbershop</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -353,7 +353,7 @@
           </div>
           <div class="flex-1 min-w-0">
             <p class="text-[13px] font-semibold tracking-wide text-[#FCFBF8]" id="toastTitle">
-              You're Next at Boss Barber!
+              You're Next at __SHOP_NAME__!
             </p>
             <p class="text-[12px] text-[#D7CFC1] leading-relaxed mt-0.5" id="toastMessage">
               Please head to Marcus's chair. Your cut is coming up right now.
@@ -383,10 +383,10 @@
     <div id="splashScreen" class="splash-screen" onclick="enterApp()">
       <div class="text-center px-8">
         <div class="w-11 h-11 rounded-xl border border-[#D4CBB9] bg-[#FCFBF8] flex items-center justify-center mx-auto mb-5 shadow-sm">
-          <span class="font-serif text-[19px] tracking-wider text-charcoal">BB</span>
+          <span class="font-serif text-[19px] tracking-wider text-charcoal">__INITIALS__</span>
         </div>
         <h1 class="font-serif text-[44px] leading-none font-normal tracking-tight text-charcoal">
-          Boss Barber
+          __SHOP_NAME__
         </h1>
         <div class="splash-line mx-auto my-4"></div>
         <p id="splashTagline" class="text-[11px] tracking-[0.14em] uppercase text-taupe font-medium">
@@ -406,9 +406,9 @@
     <header class="px-5 pt-5 pb-3 flex items-center justify-between flex-shrink-0">
       <div class="flex items-center gap-2.5">
         <div class="w-8 h-8 rounded-lg border border-hairline bg-card flex items-center justify-center">
-          <span class="font-serif text-[13px] tracking-wide font-medium text-charcoal">BB</span>
+          <span class="font-serif text-[13px] tracking-wide font-medium text-charcoal">__INITIALS__</span>
         </div>
-        <span class="font-serif text-[19px] font-medium tracking-tight text-charcoal">Boss Barber</span>
+        <span class="font-serif text-[19px] font-medium tracking-tight text-charcoal">__SHOP_NAME__</span>
       </div>
       <div class="flex items-center gap-2">
         <button
@@ -592,7 +592,7 @@
             </div>
             <div class="py-2.5 flex justify-between items-center">
               <span id="s3LocLabel" class="text-taupe">ቦታ</span>
-              <span id="s3LocValue" class="font-medium text-charcoal text-right">Boss Barber ላውንጅ</span>
+              <span id="s3LocValue" class="font-medium text-charcoal text-right">__SHOP_NAME__ ላውንጅ</span>
             </div>
           </div>
 
@@ -682,22 +682,6 @@
           </div>
         </div>
 
-        <div class="mt-4 p-3.5 rounded-2xl bg-[#EFEAE0] border border-hairline">
-          <p id="s4DemoHint" class="text-[11px] font-medium text-taupe mb-2.5 text-center">
-            ሙከራ፡ "ተራዎ ደርሷል!" ማሳወቂያውን ይሞክሩ
-          </p>
-          <button
-            id="btnSimulateNext"
-            onclick="advanceQueue()"
-            class="w-full py-2.5 px-4 rounded-xl bg-card border border-[#D4CBB9] text-[12.5px] font-medium text-charcoal hover:bg-white active:scale-[0.98] transition shadow-sm"
-          >
-            ቀጣዩ ደንበኛ ጨርሷል →
-          </button>
-          <label class="flex items-center justify-center gap-2 mt-2.5 text-[11.5px] text-taupe cursor-pointer">
-            <input type="checkbox" id="autoSimToggle" onchange="toggleAutoSimulation()" class="accent-[#1A1A1A]" />
-            <span id="s4AutoLabel">በየ 6 ሰከንዱ በራስ-ሰር አሳልፍ</span>
-          </label>
-        </div>
       </div>
 
       <div class="pt-4">
@@ -716,7 +700,7 @@
       <div class="space-y-4">
         <div class="flex items-center justify-between pt-1">
           <div>
-            <p id="admSubtitle" class="text-[10.5px] uppercase tracking-wider text-taupe font-medium">Boss Barber</p>
+            <p id="admSubtitle" class="text-[10.5px] uppercase tracking-wider text-taupe font-medium">__SHOP_NAME__</p>
             <h2 id="admTitle" class="font-serif text-[28px] leading-tight text-charcoal">
               የአስተዳዳሪ ዳሽቦርድ
             </h2>
@@ -767,20 +751,15 @@
           <div id="adminLogList" class="bg-card border border-hairline rounded-2xl divide-y divide-hairline overflow-hidden"></div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <div id="adminHistory" class="bg-card border border-hairline rounded-2xl divide-y divide-hairline"></div>
+
+        <div class="pt-1">
           <button
             type="button"
             onclick="exportAdminCSV()"
-            class="py-3 px-3 rounded-xl bg-card border border-hairline text-[12px] font-semibold text-charcoal hover:border-charcoal transition"
+            class="w-full py-3 px-3 rounded-xl bg-card border border-hairline text-[12px] font-semibold text-charcoal hover:border-charcoal transition"
           >
             <span id="admExportBtn">⬇ ሪፖርት አውርድ (CSV)</span>
-          </button>
-          <button
-            type="button"
-            onclick="resetDailyReport()"
-            class="py-3 px-3 rounded-xl bg-red-50 border border-red-200 text-[12px] font-semibold text-red-700 hover:bg-red-100 transition"
-          >
-            <span id="admResetBtn">↺ የእለቱን ሪፖርት አጽዳ</span>
           </button>
         </div>
       </div>
@@ -814,7 +793,7 @@
         s3Price: 'ዋጋ',
         s3Chair: 'ወንበር #',
         s3Loc: 'ቦታ',
-        s3LocVal: 'Boss Barber ላውንጅ',
+        s3LocVal: '__SHOP_NAME__ ላውንጅ',
         s3NameLabel: 'ስምዎ',
         s3NamePh: 'ስምዎን ያስገቡ',
         s3Back: '← ወደ ቅጦች ተመለስ',
@@ -827,14 +806,10 @@
         minUnit: (m) => `~${m} ደቂቃ`,
         minShort: (m) => `~${m} ደ`,
         s4Heading: (name) => `እንጠብቅዎታለን፣ ${name}`,
-        s4Sub: 'የወንበር ቦታዎ በተሳካ ሁኔታ ተይዟል።',
+        s4Sub: 'ትዕዛዝዎ በተሳካ ሁኔታ ተልኳል።',
         s4QueueTitle: 'የቀጥታ ተራ መከታተያ',
         s4Ahead: 'ከፊትዎ ያሉ ሰዎች',
         s4Wait: 'ግምታዊ ጊዜ',
-        s4DemoHint: 'ሙከራ፡ "ተራዎ ደርሷል!" ማሳወቂያውን ይሞክሩ',
-        s4NextBtn: 'ቀጣዩ ደንበኛ ጨርሷል →',
-        s4InChairBtn: 'አሁን ወንበር ላይ ነዎት!',
-        s4Auto: 'በየ 6 ሰከንዱ በራስ-ሰር አሳልፍ',
         s4BookAnother: 'ሌላ ቀጠሮ ይያዙ',
         badgeWaiting: 'በመጠባበቅ ላይ',
         badgeNext: 'ቀጣይ ነዎት!',
@@ -862,9 +837,8 @@
         admChairsHeading: 'የወንበር ቁጥጥር እና የእለት ሪፖርት',
         admLogHeading: 'የቅርብ ጊዜ ሂሳብ መዝገብ',
         admExport: '⬇ ሪፖርት አውርድ (CSV)',
-        admReset: '↺ የእለቱን ሪፖርት አጽዳ',
-        admAddWalkin: '+ ተራ ጨምር',
-        admCompleteCut: '✓ አገልግሎት ጨርስ',
+        admAddWalkin: '+ እንግዳ ጨምር',
+        admCompleteCut: '✓ ጨርስ / ቀጣይ ጥራ',
         admDailyIncome: 'የእለት ገቢ',
         admDailyCust: 'የእለት ደንበኛ',
         admEmptyLog: 'ምንም የተመዘገበ ሂሳብ የለም',
@@ -893,7 +867,7 @@
         s3Price: 'Price',
         s3Chair: 'Chair #',
         s3Loc: 'Location',
-        s3LocVal: 'Boss Barber Lounge',
+        s3LocVal: '__SHOP_NAME__ Lounge',
         s3NameLabel: 'Your Name',
         s3NamePh: 'Enter your name',
         s3Back: '← Back to styles',
@@ -906,14 +880,10 @@
         minUnit: (m) => `~${m} min`,
         minShort: (m) => `~${m}m`,
         s4Heading: (name) => `We're waiting for you, ${name}`,
-        s4Sub: 'Your chair spot is officially reserved.',
+        s4Sub: 'Your booking was successfully submitted.',
         s4QueueTitle: 'Live Queue Tracker',
         s4Ahead: 'People ahead',
         s4Wait: 'Est. wait',
-        s4DemoHint: 'Demo: Test the "You\'re Next!" pop-up notification',
-        s4NextBtn: 'Next customer finishes →',
-        s4InChairBtn: 'You are in the chair!',
-        s4Auto: 'Auto-advance every 6 seconds',
         s4BookAnother: 'Book Another Appointment',
         badgeWaiting: 'Waiting',
         badgeNext: "You're Next!",
@@ -941,34 +911,36 @@
         admChairsHeading: 'Chair Control & Daily Report',
         admLogHeading: 'Recent Completed Cuts',
         admExport: '⬇ Export CSV',
-        admReset: '↺ Reset Day',
-        admAddWalkin: '+ Walk-in',
-        admCompleteCut: '✓ Complete Cut',
+        admAddWalkin: '+ Add guest',
+        admCompleteCut: '✓ Finish / Call next',
         admDailyIncome: 'Daily Income',
         admDailyCust: 'Customers',
         admEmptyLog: 'No completed cuts yet',
       }
     };
 
+    const BARBER_NAMES = __BARBER_NAMES__;
+    const BARBER_NAMES_AM = __BARBER_NAMES_AM__;
+
     const BARBERS = [
       {
         id: 0, name: 'Marcus',
         role: { en: 'Master Fade & Razor · 10 yrs', am: 'ማስተር ፌድ እና ምላጭ · 10 ዓመት' },
-        chair: { en: 'Chair 1', am: 'ወንበር 1' }, waiting: 2, minsPerPerson: 10,
+        chair: { en: 'Chair 1', am: 'ወንበር 1' }, waiting: 0, minsPerPerson: 10,
         img: 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=600&q=80',
         initials: 'M', bg: '#D9CFC0'
       },
       {
         id: 1, name: 'Daniel',
         role: { en: 'Classic Scissor & Beard · 8 yrs', am: 'ክላሲክ መቀስ እና ጢም · 8 ዓመት' },
-        chair: { en: 'Chair 2', am: 'ወንበር 2' }, waiting: 1, minsPerPerson: 12,
+        chair: { en: 'Chair 2', am: 'ወንበር 2' }, waiting: 0, minsPerPerson: 12,
         img: 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=600&q=80',
         initials: 'D', bg: '#CFC6B8'
       },
       {
         id: 2, name: 'Alex',
         role: { en: 'Modern Texture & Lineup · 6 yrs', am: 'ዘመናዊ ቁረጥ እና ላይንአፕ · 6 ዓመት' },
-        chair: { en: 'Chair 3', am: 'ወንበር 3' }, waiting: 3, minsPerPerson: 9,
+        chair: { en: 'Chair 3', am: 'ወንበር 3' }, waiting: 0, minsPerPerson: 9,
         img: 'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=600&q=80',
         initials: 'A', bg: '#DFD6C7'
       },
@@ -999,19 +971,15 @@
       tgUserId: null,
       isAdminMode: false,
       queueAhead: 2,
-      autoTimer: null,
-      notifiedForTurn: false,
       adminOpen: false,
       previousScreenStep: 1,
       adminFilterChair: 'all',
-      transactions: [
-        { id: 1, barberId: 0, customer: 'Dawit T.', serviceIdx: 1, price: 400, time: '09:30' },
-        { id: 2, barberId: 1, customer: 'Abel M.', serviceIdx: 0, price: 250, time: '10:15' },
-        { id: 3, barberId: 0, customer: 'Yonas K.', serviceIdx: 0, price: 250, time: '11:00' },
-        { id: 4, barberId: 2, customer: 'Biniam A.', serviceIdx: 2, price: 300, time: '11:40' },
-        { id: 5, barberId: 3, customer: 'Samuel G.', serviceIdx: 5, price: 450, time: '12:20' },
-        { id: 6, barberId: 1, customer: 'Robel S.', serviceIdx: 4, price: 350, time: '13:05' },
-      ]
+      transactions: [],
+      queue: [],
+      guestService: {},
+      today: '',
+      mine: null,
+      seenServing: null
     };
 
     function t() { return I18N[state.lang]; }
@@ -1026,7 +994,9 @@
 
     function applyLanguage() {
       const tr = t();
+      BARBERS.forEach((x, i) => { x.name = (state.lang === 'am' ? BARBER_NAMES_AM : BARBER_NAMES)[i]; x.initials = x.name[0]; });
       const b = BARBERS[state.barberIndex];
+      document.getElementById('miniBarberName').textContent = b.name;
       document.getElementById('splashTagline').textContent = tr.tagline;
       document.getElementById('splashEnterBtn').textContent = tr.enter;
       document.getElementById('s1Welcome').textContent = tr.s1Welcome;
@@ -1064,8 +1034,6 @@
       document.getElementById('s4QueueTitle').textContent = tr.s4QueueTitle;
       document.getElementById('s4AheadLabel').textContent = tr.s4Ahead;
       document.getElementById('s4WaitLabel').textContent = tr.s4Wait;
-      document.getElementById('s4DemoHint').textContent = tr.s4DemoHint;
-      document.getElementById('s4AutoLabel').textContent = tr.s4Auto;
       document.getElementById('s4BookAnotherBtn').textContent = tr.s4BookAnother;
       if (state.serviceIndex !== null) {
         const s = SERVICES[state.serviceIndex];
@@ -1257,25 +1225,83 @@
       goToScreen(3);
     }
 
-    function confirmBooking() {
-      const tr = t();
-      state.customerName = document.getElementById('customerNameInput').value.trim() || tr.guestDefault;
-      const b = BARBERS[state.barberIndex];
-      const s = SERVICES[state.serviceIndex];
-      state.queueAhead = b.waiting;
-      state.notifiedForTurn = false;
-      document.getElementById('confirmedHeading').textContent = tr.s4Heading(state.customerName);
+    async function api(path, body) {
+      const tg = window.Telegram && window.Telegram.WebApp;
+      const res = await fetch(path, {
+        method: body ? 'POST' : 'GET',
+        headers: { 'Content-Type': 'application/json', 'X-Init-Data': (tg && tg.initData) || '' },
+        body: body ? JSON.stringify(body) : undefined
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.status);
+      return res.json();
+    }
+
+    function showError(e) {
+      const msg = (state.lang === 'am' ? 'አልተሳካም። እንደገና ይሞክሩ። ' : 'That did not work. Please try again. ') + '(' + e.message + ')';
+      const tg = window.Telegram && window.Telegram.WebApp;
+      if (tg && tg.showAlert) tg.showAlert(msg); else alert(msg);
+    }
+
+    function showBooking() {
+      const m = state.mine;
+      state.barberIndex = m.barber;
+      state.serviceIndex = m.service;
+      state.customerName = m.name;
+      state.queueAhead = m.ahead;
+      const b = BARBERS[m.barber], s = SERVICES[m.service], tr = t();
+      document.getElementById('confirmedHeading').textContent = tr.s4Heading(m.name);
       const img = document.getElementById('finalBarberImg');
-      img.src = b.img;
       img.onerror = function() { this.src = createAvatarFallback(b.name, b.initials, b.bg); };
+      img.src = b.img;
       const fImg = document.getElementById('finalStyleImg');
-      fImg.src = s.img;
       fImg.onerror = function() { this.src = createStyleFallback(); };
+      fImg.src = s.img;
       document.getElementById('finalServiceText').textContent = s.name[state.lang];
       document.getElementById('finalBarberMeta').textContent = `${tr.s2With} ${b.name} · ${b.chair[state.lang]} · ${tr.priceFmt(s.price)}`;
       updateLiveQueueUI();
-      goToScreen(4);
-      if (state.queueAhead <= 1) setTimeout(() => showTurnToast(), 1100);
+    }
+
+    let sending = false;
+    async function confirmBooking() {
+      if (sending) return;
+      sending = true;
+      try {
+        const data = await api('/api/book', {
+          barber: state.barberIndex,
+          service: state.serviceIndex,
+          name: document.getElementById('customerNameInput').value.trim()
+        });
+        applyState(data);
+        showBooking();
+        goToScreen(4);
+      } catch (e) { showError(e); }
+      sending = false;
+    }
+
+    function applyState(data) {
+      BARBERS.forEach((b, i) => b.waiting = data.waiting[i]);
+      state.mine = data.mine;
+      if (data.queue) { state.queue = data.queue; state.transactions = data.done; state.today = data.today; }
+    }
+
+    async function refresh(first) {
+      try {
+        const data = await api(state.isAdminMode ? '/api/admin' : '/api/state');
+        applyState(data);
+        updateBarberInfo(state.barberIndex);
+        if (state.adminOpen) { renderAdminDashboard(); return; }
+        const onTracker = document.getElementById('screen-4').classList.contains('active');
+        if (state.mine && (first || onTracker)) {
+          showBooking();
+          if (first) goToScreen(4);
+          if (state.mine.status === 'serving' && state.seenServing !== state.mine.id) {
+            state.seenServing = state.mine.id;
+            showTurnToast();
+          }
+        } else if (onTracker) {
+          resetBooking();
+        }
+      } catch (e) { if (first) showError(e); }
     }
 
     function updateLiveQueueUI() {
@@ -1286,7 +1312,7 @@
       document.getElementById('peopleAheadCount').textContent = n;
       document.getElementById('finalEstWait').textContent = n === 0 ? tr.now : tr.minShort(waitMin);
       const badge = document.getElementById('liveBadge');
-      if (n === 0) {
+      if (state.mine && state.mine.status === 'serving') {
         badge.className = 'text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
         badge.textContent = tr.badgeTurn;
       } else if (n === 1) {
@@ -1302,26 +1328,8 @@
       }
       nodes += `<div class="px-3 py-1 rounded-full ${n === 0 ? 'bg-emerald-700' : 'bg-[#1A1A1A]'} text-[#FCFBF8] text-[10.5px] font-semibold">${tr.you}</div>`;
       document.getElementById('queueVisual').innerHTML = nodes;
-      const btn = document.getElementById('btnSimulateNext');
-      if (n === 0) { btn.disabled = true; btn.textContent = tr.s4InChairBtn; btn.classList.add('opacity-60'); }
-      else { btn.disabled = false; btn.textContent = tr.s4NextBtn; btn.classList.remove('opacity-60'); }
-    }
-
-    function advanceQueue() {
-      if (state.queueAhead <= 0) return;
-      state.queueAhead -= 1;
-      updateLiveQueueUI();
-      if (state.queueAhead === 1 && !state.notifiedForTurn) { state.notifiedForTurn = true; showTurnToast(); }
-      else if (state.queueAhead === 0) showTurnToast();
-    }
-
-    function toggleAutoSimulation() {
-      if (document.getElementById('autoSimToggle').checked) {
-        state.autoTimer = setInterval(() => {
-          if (state.queueAhead > 0) advanceQueue();
-          else { clearInterval(state.autoTimer); document.getElementById('autoSimToggle').checked = false; }
-        }, 6000);
-      } else if (state.autoTimer) { clearInterval(state.autoTimer); state.autoTimer = null; }
+      if (state.mine && state.mine.status !== 'serving' && n === 0) badge.textContent = tr.badgeNext;
+      if (state.mine && state.mine.status !== 'serving' && n === 0) document.getElementById('finalEstWait').textContent = tr.minShort(0);
     }
 
     function playChime() {
@@ -1366,8 +1374,6 @@
     }
 
     function resetBooking() {
-      if (state.autoTimer) { clearInterval(state.autoTimer); state.autoTimer = null; }
-      document.getElementById('autoSimToggle').checked = false;
       hideTurnToast();
       state.serviceIndex = null;
       const btn = document.getElementById('btnContinueService');
@@ -1402,27 +1408,23 @@
     }
 
     function setAdminFilter(chairVal) { state.adminFilterChair = chairVal; renderAdminDashboard(); }
-    function adminAddWalkin(barberId) { BARBERS[barberId].waiting += 1; updateBarberInfo(state.barberIndex); renderAdminDashboard(); }
-    function adminCompleteCut(barberId) {
-      const b = BARBERS[barberId];
-      if (b.waiting > 0) b.waiting -= 1;
-      const svc = SERVICES[barberId % SERVICES.length];
-      const now = new Date();
-      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-      state.transactions.unshift({ id: Date.now(), barberId: b.id, customer: t().guestDefault, serviceIdx: svc.id, price: svc.price, time: timeStr });
-      updateBarberInfo(state.barberIndex);
-      renderAdminDashboard();
+    async function adminAction(path, body) {
+      try { applyState(await api(path, body || {})); renderAdminDashboard(); }
+      catch (e) { showError(e); }
     }
-    function resetDailyReport() { state.transactions = []; renderAdminDashboard(); }
+    function adminAddWalkin(barberId) { adminAction('/api/walkin', { barber: barberId, service: state.guestService[barberId] || 0 }); }
+    function adminCompleteCut(barberId) { adminAction('/api/next', { barber: barberId }); }
     function exportAdminCSV() {
-      const rows = [['Time', 'Chair', 'Barber', 'Customer', 'Service', 'Price (ETB)']];
-      state.transactions.forEach(tx => rows.push([tx.time, BARBERS[tx.barberId].chair.en, BARBERS[tx.barberId].name, tx.customer, SERVICES[tx.serviceIdx].name.en, tx.price]));
+      const rows = [['Date', 'Time', 'Chair', 'Barber', 'Customer', 'Service', 'Price (ETB)']];
+      state.transactions.forEach(tx => rows.push([tx.date, tx.time, BARBERS[tx.barberId].chair.en, BARBERS[tx.barberId].name, tx.customer, SERVICES[tx.serviceIdx].name.en, tx.price]));
       const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url; a.download = `boss-barber-daily-report.csv`;
+      a.href = url; a.download = `daily-report.csv`;
       document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
     }
+
+    function esc(v) { return String(v || '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'); }
 
     function renderAdminDashboard() {
       const tr = t();
@@ -1438,14 +1440,20 @@
       document.getElementById('admChairsHeading').textContent = tr.admChairsHeading;
       document.getElementById('admLogHeading').textContent = tr.admLogHeading;
       document.getElementById('admExportBtn').textContent = tr.admExport;
-      document.getElementById('admResetBtn').textContent = tr.admReset;
 
       document.getElementById('adminChairFilters').innerHTML = `
         <button type="button" onclick="setAdminFilter('all')" class="filter-pill ${filter === 'all' ? 'active' : ''}">${tr.admAllChairs}</button>
         ${BARBERS.map(b => `<button type="button" onclick="setAdminFilter(${b.id})" class="filter-pill ${filter === b.id ? 'active' : ''}">${b.chair[state.lang]} · ${b.name}</button>`).join('')}
       `;
 
-      const filteredTx = filter === 'all' ? state.transactions : state.transactions.filter(tx => tx.barberId === filter);
+      const allTx = filter === 'all' ? state.transactions : state.transactions.filter(tx => tx.barberId === filter);
+      const filteredTx = allTx.filter(tx => tx.date === state.today);
+      const sum = list => list.reduce((s, tx) => s + tx.price, 0);
+      const days = [...new Set(allTx.map(tx => tx.date))].slice(0, 31);
+      const am = state.lang === 'am';
+      document.getElementById('adminHistory').innerHTML = `
+        <div class="p-3.5 flex justify-between text-[13px] font-bold"><span>${am ? 'አጠቃላይ' : 'All time'}: ${allTx.length} ${tr.admKpiCust}</span><span>${tr.priceFmt(sum(allTx))}</span></div>
+        ${days.map(d => { const l = allTx.filter(tx => tx.date === d); return `<div class="px-3.5 py-2.5 flex justify-between text-[12px]"><span>${d}: ${l.length} ${tr.admKpiCust}</span><span>${tr.priceFmt(sum(l))}</span></div>`; }).join('')}`;
       const filteredBarbers = filter === 'all' ? BARBERS : BARBERS.filter(b => b.id === filter);
       document.getElementById('admTotalIncome').textContent = filteredTx.reduce((sum, tx) => sum + tx.price, 0).toLocaleString();
       document.getElementById('admTotalCustomers').textContent = filteredTx.length;
@@ -1453,7 +1461,7 @@
       document.getElementById('admLogCount').textContent = filteredTx.length;
 
       document.getElementById('adminChairsList').innerHTML = filteredBarbers.map(b => {
-        const bTx = state.transactions.filter(tx => tx.barberId === b.id);
+        const bTx = state.transactions.filter(tx => tx.barberId === b.id && tx.date === state.today);
         const bIncome = bTx.reduce((sum, tx) => sum + tx.price, 0);
         return `
           <div class="bg-card border border-hairline rounded-2xl p-3.5 shadow-sm">
@@ -1470,7 +1478,11 @@
                 <p class="text-[10.5px] text-taupe">${bTx.length} ${tr.admDailyCust}</p>
               </div>
             </div>
-            <div class="grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-hairline">
+            ${state.queue.filter(q => q.barber === b.id).map(q => `<p class="text-[11.5px] text-charcoal mt-1.5">${q.status === 'serving' ? '✂️' : '⏳'} ${esc(q.name)} ${esc(q.phone)}, ${SERVICES[q.service].name[state.lang]}</p>`).join('')}
+            <select onchange="state.guestService[${b.id}] = Number(this.value)" aria-label="${tr.s3Service}" class="w-full mt-3 p-2 rounded-lg bg-cream border border-hairline text-[11.5px]">
+              ${SERVICES.map((s, i) => `<option value="${i}" ${(state.guestService[b.id] || 0) === i ? 'selected' : ''}>${s.name[state.lang]}, ${tr.priceFmt(s.price)}</option>`).join('')}
+            </select>
+            <div class="grid grid-cols-2 gap-2 mt-2">
               <button type="button" onclick="adminAddWalkin(${b.id})" class="py-1.5 px-2.5 rounded-lg bg-cream border border-hairline text-[11px] font-semibold text-charcoal hover:border-charcoal transition">${tr.admAddWalkin}</button>
               <button type="button" onclick="adminCompleteCut(${b.id})" class="py-1.5 px-2.5 rounded-lg bg-[#1A1A1A] text-[#FCFBF8] text-[11px] font-semibold hover:bg-[#2B2623] transition">${tr.admCompleteCut}</button>
             </div>
@@ -1483,7 +1495,7 @@
         : filteredTx.slice(0, 10).map(tx => `
           <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 text-[12px]">
             <div class="min-w-0">
-              <p class="font-medium text-charcoal truncate">${tx.customer} · ${SERVICES[tx.serviceIdx].name[state.lang]}</p>
+              <p class="font-medium text-charcoal truncate">${esc(tx.customer)} · ${SERVICES[tx.serviceIdx].name[state.lang]}</p>
               <p class="text-[10.5px] text-taupe">${tx.time} · ${BARBERS[tx.barberId].chair[state.lang]} (${BARBERS[tx.barberId].name})</p>
             </div>
             <span class="font-semibold text-charcoal whitespace-nowrap">${tr.priceFmt(tx.price)}</span>
@@ -1544,11 +1556,12 @@
         document.getElementById('adminToggleBtn').classList.add('hidden');
       }
     }
-
     renderCarousel();
     renderServices();
     applyLanguage();
     initTelegramAndMode();
+    refresh(true);
+    setInterval(() => refresh(false), 5000);
   </script>
 </body>
 </html>
