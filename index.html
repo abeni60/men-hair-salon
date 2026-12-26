@@ -608,6 +608,18 @@
               class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-hairline text-[14px] text-charcoal focus:outline-none focus:border-gold transition"
             />
           </div>
+
+          <div class="mt-4">
+            <p id="whenLabel" class="text-[11px] uppercase tracking-wider text-taupe mb-1.5"></p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="whenNow" onclick="setWhen(false)" class="filter-pill"></button>
+              <button type="button" id="whenLater" onclick="setWhen(true)" class="filter-pill"></button>
+            </div>
+            <div id="whenFields" class="grid grid-cols-2 gap-2 mt-2" style="display:none">
+              <input type="date" id="bookDate" onchange="renderWhen()" class="p-2.5 rounded-xl bg-cream border border-hairline text-[13px]" />
+              <select id="bookTime" class="p-2.5 rounded-xl bg-cream border border-hairline text-[13px]"></select>
+            </div>
+          </div>
         </div>
 
         <button
@@ -714,6 +726,8 @@
           </button>
         </div>
 
+        <div id="adminByChair" class="bg-card border border-hairline rounded-2xl divide-y divide-hairline mb-3"></div>
+        <div id="adminTotal" class="bg-card border border-hairline rounded-2xl p-4 mb-3 flex justify-between font-bold text-[15px]"></div>
         <div id="adminChairFilters" class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
 
         <div class="grid grid-cols-3 gap-2">
@@ -778,7 +792,7 @@
         s1Footer: 'የወንበር ተራ በየደቂቃው ይዘመናል',
         chairOpen: 'ወንበሩ ክፍት ነው · ምንም ተራ የለም',
         waitingCount: (n, m) => `${n} ሰዎች በመጠባበቅ ላይ · ~${m} ደቂቃ`,
-        waitingShort: (n, m) => (n === 0 ? 'አሁን ክፍት ነው' : `${n} ሰዎች · ~${m} ደቂቃ`),
+        waitingShort: (n, m) => (n === 0 ? 'አሁን ክፍት ነው' : `${n} ሰዎች · ~${range(m)} ደቂቃ`),
         s2With: 'ከ',
         s2Change: 'ቀይር',
         s2Title: 'የጸጉር ቅጥ ይምረጡ',
@@ -803,8 +817,8 @@
         s3PosOpen: 'ቀጣዩ ተራ የእርስዎ ነው!',
         s3Pos: (n) => `የተራ ቁጥርዎ #${n + 1} ይሆናል`,
         now: 'አሁን',
-        minUnit: (m) => `~${m} ደቂቃ`,
-        minShort: (m) => `~${m} ደ`,
+        minUnit: (m) => `~${range(m)} ደቂቃ`,
+        minShort: (m) => `~${range(m)} ደ`,
         s4Heading: (name) => `እንጠብቅዎታለን፣ ${name}`,
         s4Sub: 'ትዕዛዝዎ በተሳካ ሁኔታ ተልኳል።',
         s4QueueTitle: 'የቀጥታ ተራ መከታተያ',
@@ -828,7 +842,7 @@
         admTitle: 'የአስተዳዳሪ ዳሽቦርድ',
         admBack: '← ተመለስ',
         admAllChairs: 'ሁሉም ወንበሮች',
-        admKpiIncome: 'ጠቅላላ ገቢ',
+        admKpiIncome: 'የዛሬ ገቢ',
         admCurrency: 'ብር',
         admKpiCust: 'ደንበኞች',
         admToday: 'ዛሬ',
@@ -852,7 +866,7 @@
         s1Footer: 'Live walk-in queue updates every minute',
         chairOpen: 'Chair open now · No wait',
         waitingCount: (n, m) => `${n} waiting in chair · ~${m} min`,
-        waitingShort: (n, m) => (n === 0 ? 'Available now' : `${n} waiting · ~${m} min`),
+        waitingShort: (n, m) => (n === 0 ? 'Available now' : `${n} waiting · ~${range(m)} min`),
         s2With: 'With',
         s2Change: 'Change',
         s2Title: 'Choose your style',
@@ -877,8 +891,8 @@
         s3PosOpen: 'You are next in line!',
         s3Pos: (n) => `You will be #${n + 1} in line`,
         now: 'Now',
-        minUnit: (m) => `~${m} min`,
-        minShort: (m) => `~${m}m`,
+        minUnit: (m) => `~${range(m)} min`,
+        minShort: (m) => `~${range(m)}m`,
         s4Heading: (name) => `We're waiting for you, ${name}`,
         s4Sub: 'Your booking was successfully submitted.',
         s4QueueTitle: 'Live Queue Tracker',
@@ -902,7 +916,7 @@
         admTitle: 'Admin Dashboard',
         admBack: '← Back',
         admAllChairs: 'All Chairs',
-        admKpiIncome: 'Total Income',
+        admKpiIncome: 'Today’s Income',
         admCurrency: 'ETB',
         admKpiCust: 'Customers',
         admToday: 'Today',
@@ -921,33 +935,35 @@
 
     const BARBER_NAMES = __BARBER_NAMES__;
     const BARBER_NAMES_AM = __BARBER_NAMES_AM__;
+    const BOOKING = __BOOKING__;
+    const range = m => `${m}–${Math.round(m / BOOKING.waitMin * BOOKING.waitMax)}`;
 
     const BARBERS = [
       {
         id: 0, name: 'Marcus',
         role: { en: 'Master Fade & Razor · 10 yrs', am: 'ማስተር ፌድ እና ምላጭ · 10 ዓመት' },
-        chair: { en: 'Chair 1', am: 'ወንበር 1' }, waiting: 0, minsPerPerson: 10,
+        chair: { en: 'Chair 1', am: 'ወንበር 1' }, waiting: 0, minsPerPerson: BOOKING.waitMin,
         img: 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=600&q=80',
         initials: 'M', bg: '#D9CFC0'
       },
       {
         id: 1, name: 'Daniel',
         role: { en: 'Classic Scissor & Beard · 8 yrs', am: 'ክላሲክ መቀስ እና ጢም · 8 ዓመት' },
-        chair: { en: 'Chair 2', am: 'ወንበር 2' }, waiting: 0, minsPerPerson: 12,
+        chair: { en: 'Chair 2', am: 'ወንበር 2' }, waiting: 0, minsPerPerson: BOOKING.waitMin,
         img: 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=600&q=80',
         initials: 'D', bg: '#CFC6B8'
       },
       {
         id: 2, name: 'Alex',
         role: { en: 'Modern Texture & Lineup · 6 yrs', am: 'ዘመናዊ ቁረጥ እና ላይንአፕ · 6 ዓመት' },
-        chair: { en: 'Chair 3', am: 'ወንበር 3' }, waiting: 0, minsPerPerson: 9,
+        chair: { en: 'Chair 3', am: 'ወንበር 3' }, waiting: 0, minsPerPerson: BOOKING.waitMin,
         img: 'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=600&q=80',
         initials: 'A', bg: '#DFD6C7'
       },
       {
         id: 3, name: 'David',
         role: { en: 'Traditional Hot Towel & Styling · 12 yrs', am: 'ባህላዊ ሙቅ ፎጣ እና ስታይሊንግ · 12 ዓመት' },
-        chair: { en: 'Chair 4', am: 'ወንበር 4' }, waiting: 0, minsPerPerson: 10,
+        chair: { en: 'Chair 4', am: 'ወንበር 4' }, waiting: 0, minsPerPerson: BOOKING.waitMin,
         img: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=600&q=80',
         initials: 'DV', bg: '#D4CABB'
       }
@@ -979,6 +995,8 @@
       guestService: {},
       today: '',
       mine: null,
+      later: false,
+      taken: [],
       seenServing: null
     };
 
@@ -997,6 +1015,7 @@
       BARBERS.forEach((x, i) => { x.name = (state.lang === 'am' ? BARBER_NAMES_AM : BARBER_NAMES)[i]; x.initials = x.name[0]; });
       const b = BARBERS[state.barberIndex];
       document.getElementById('miniBarberName').textContent = b.name;
+      renderWhen();
       document.getElementById('splashTagline').textContent = tr.tagline;
       document.getElementById('splashEnterBtn').textContent = tr.enter;
       document.getElementById('s1Welcome').textContent = tr.s1Welcome;
@@ -1190,6 +1209,7 @@
     }
 
     function selectService(index) {
+      renderWhen();
       state.serviceIndex = index;
       const s = SERVICES[index];
       document.querySelectorAll('#servicesList .service-card').forEach((el, i) => el.classList.toggle('selected', i === index));
@@ -1262,6 +1282,28 @@
     }
 
     let sending = false;
+    const localNow = (days = 0) => new Date(Date.now() + 3 * 3600e3 + days * 86400e3).toISOString().slice(0, 16).replace('T', ' ');
+
+    function setWhen(later) { state.later = later; renderWhen(); }
+
+    function renderWhen() {
+      const am = state.lang === 'am';
+      document.getElementById('whenLabel').textContent = am ? 'መቼ?' : 'When?';
+      document.getElementById('whenNow').textContent = am ? 'አሁን' : 'Now';
+      document.getElementById('whenLater').textContent = am ? 'ቀን እና ሰዓት ምረጥ' : 'Pick date & time';
+      document.getElementById('whenNow').classList.toggle('active', !state.later);
+      document.getElementById('whenLater').classList.toggle('active', !!state.later);
+      document.getElementById('whenFields').style.display = state.later ? '' : 'none';
+      const date = document.getElementById('bookDate'), select = document.getElementById('bookTime');
+      date.min = localNow().slice(0, 10);
+      date.max = localNow(30).slice(0, 10);
+      if (!date.value || date.value < date.min) date.value = BOOKING.slots.some(s => `${date.min} ${s}` > localNow()) ? date.min : localNow(1).slice(0, 10);
+      const chosen = select.value;
+      const free = BOOKING.slots.filter(s => `${date.value} ${s}` > localNow() && !state.taken.some(x => x[0] === state.barberIndex && x[1] === `${date.value} ${s}`));
+      select.innerHTML = free.map(s => `<option value="${s}">${s}</option>`).join('') || `<option value="">${am ? 'ክፍት ሰዓት የለም' : 'No free times'}</option>`;
+      if (free.includes(chosen)) select.value = chosen;
+    }
+
     async function confirmBooking() {
       if (sending) return;
       sending = true;
@@ -1269,7 +1311,8 @@
         const data = await api('/api/book', {
           barber: state.barberIndex,
           service: state.serviceIndex,
-          name: document.getElementById('customerNameInput').value.trim()
+          name: document.getElementById('customerNameInput').value.trim(),
+          when: state.later ? `${document.getElementById('bookDate').value} ${document.getElementById('bookTime').value}` : null
         });
         applyState(data);
         showBooking();
@@ -1281,6 +1324,7 @@
     function applyState(data) {
       BARBERS.forEach((b, i) => b.waiting = data.waiting[i]);
       state.mine = data.mine;
+      state.taken = data.taken || [];
       if (data.queue) { state.queue = data.queue; state.transactions = data.done; state.today = data.today; }
     }
 
@@ -1328,8 +1372,16 @@
       }
       nodes += `<div class="px-3 py-1 rounded-full ${n === 0 ? 'bg-emerald-700' : 'bg-[#1A1A1A]'} text-[#FCFBF8] text-[10.5px] font-semibold">${tr.you}</div>`;
       document.getElementById('queueVisual').innerHTML = nodes;
+      const m = state.mine;
+      if (m && m.when && m.status !== 'serving') {
+        badge.textContent = state.lang === 'am' ? 'ቀጠሮ ተይዟል' : 'Booked';
+        document.getElementById('finalEstWait').textContent = m.when;
+        document.getElementById('peopleAheadCount').textContent = '–';
+        document.getElementById('queueVisual').innerHTML = '';
+        return;
+      }
       if (state.mine && state.mine.status !== 'serving' && n === 0) badge.textContent = tr.badgeNext;
-      if (state.mine && state.mine.status !== 'serving' && n === 0) document.getElementById('finalEstWait').textContent = tr.minShort(0);
+      if (state.mine && state.mine.status !== 'serving' && n === 0) document.getElementById('finalEstWait').textContent = tr.now;
     }
 
     function playChime() {
@@ -1451,6 +1503,14 @@
       const sum = list => list.reduce((s, tx) => s + tx.price, 0);
       const days = [...new Set(allTx.map(tx => tx.date))].slice(0, 31);
       const am = state.lang === 'am';
+      const count = list => `${list.length} ${tr.admKpiCust} · <b>${tr.priceFmt(sum(list))}</b>`;
+      document.getElementById('adminByChair').innerHTML = BARBERS.map(b => {
+        const list = state.transactions.filter(tx => tx.barberId === b.id);
+        return `<div class="p-3.5 text-[12px]"><p class="font-bold text-[13px] mb-1">💈 ${b.chair[state.lang]} · ${b.name}</p>
+          <p class="flex justify-between"><span>${am ? 'ዛሬ' : 'Today'}</span><span>${count(list.filter(tx => tx.date === state.today))}</span></p>
+          <p class="flex justify-between text-taupe"><span>${am ? 'አጠቃላይ' : 'All time'}</span><span>${count(list)}</span></p></div>`;
+      }).join('');
+      document.getElementById('adminTotal').innerHTML = `<span>${am ? 'ጠቅላላ ገቢ' : 'Total income'}</span><span>${tr.priceFmt(sum(allTx))}</span>`;
       document.getElementById('adminHistory').innerHTML = `
         <div class="p-3.5 flex justify-between text-[13px] font-bold"><span>${am ? 'አጠቃላይ' : 'All time'}: ${allTx.length} ${tr.admKpiCust}</span><span>${tr.priceFmt(sum(allTx))}</span></div>
         ${days.map(d => { const l = allTx.filter(tx => tx.date === d); return `<div class="px-3.5 py-2.5 flex justify-between text-[12px]"><span>${d}: ${l.length} ${tr.admKpiCust}</span><span>${tr.priceFmt(sum(l))}</span></div>`; }).join('')}`;
@@ -1478,7 +1538,7 @@
                 <p class="text-[10.5px] text-taupe">${bTx.length} ${tr.admDailyCust}</p>
               </div>
             </div>
-            ${state.queue.filter(q => q.barber === b.id).map(q => `<p class="text-[11.5px] text-charcoal mt-1.5">${q.status === 'serving' ? '✂️' : '⏳'} ${esc(q.name)} ${esc(q.phone)}, ${SERVICES[q.service].name[state.lang]}</p>`).join('')}
+            ${state.queue.filter(q => q.barber === b.id).map(q => `<p class="text-[11.5px] text-charcoal mt-1.5">${q.status === 'serving' ? '✂️' : '⏳'} ${esc(q.name)} ${esc(q.phone)}, ${SERVICES[q.service].name[state.lang]}${q.when ? ', 🗓 ' + q.when : ''}${q.status === 'serving' ? '' : ` <button type="button" onclick="adminAction('/api/remove', { id: ${q.id} })" class="px-2 text-red-700" aria-label="Remove">✕</button>`}</p>`).join('')}
             <select onchange="state.guestService[${b.id}] = Number(this.value)" aria-label="${tr.s3Service}" class="w-full mt-3 p-2 rounded-lg bg-cream border border-hairline text-[11.5px]">
               ${SERVICES.map((s, i) => `<option value="${i}" ${(state.guestService[b.id] || 0) === i ? 'selected' : ''}>${s.name[state.lang]}, ${tr.priceFmt(s.price)}</option>`).join('')}
             </select>

@@ -22,3 +22,11 @@ services:
         sync: false
       - key: STORE_CHAT_ID
         sync: false
+      - key: WAIT_MIN
+        sync: false
+      - key: WAIT_MAX
+        sync: false
+      - key: OPEN_HOUR
+        sync: false
+      - key: CLOSE_HOUR
+        sync: false

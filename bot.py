@@ -76,6 +76,11 @@ QUEUE: list[dict] = []  # waiting or in the chair, oldest first
 DONE: list[dict] = []   # finished cuts, newest first
 LOCK = threading.Lock()
 NEXT_ID = 0
+WAIT_MIN = int(os.getenv("WAIT_MIN") or 30)  # minutes per person
+WAIT_MAX = int(os.getenv("WAIT_MAX") or 45)
+OPEN_HOUR = int(os.getenv("OPEN_HOUR") or 8)  # 24-hour clock, Ethiopia time
+CLOSE_HOUR = int(os.getenv("CLOSE_HOUR") or 20)
+SLOTS = [f"{m // 60:02d}:{m % 60:02d}" for m in range(OPEN_HOUR * 60, CLOSE_HOUR * 60, WAIT_MAX)]
 STORE_CHAT_ID = os.getenv("STORE_CHAT_ID", "").strip()  # private channel, e.g. -1001234567890
 DATA_FILE = "shop_data.json"
 data_message_id = None
@@ -150,7 +155,7 @@ def save_data() -> None:
 def send_message(chat_id: int, text: str) -> None:
     request = urllib.request.Request(
         f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
-        data=json.dumps({"chat_id": chat_id, "text": text}).encode(),
+        data=json.dumps({"chat_id": chat_id, "text": text, "parse_mode": "HTML"}).encode(),
         headers={"Content-Type": "application/json"},
     )
     try:
@@ -176,11 +181,42 @@ def verify_user(init_data: str):
         return None
 
 
-def new_booking(barber, service, name, phone, tg_id):
+def local_time(minutes_ahead: int = 0) -> str:
+    return time.strftime("%Y-%m-%d %H:%M", time.gmtime(time.time() + 3 * 3600 + minutes_ahead * 60))
+
+
+def order(q: dict) -> tuple:
+    """Line order: in the chair, appointments that are due, "now" customers, later appointments."""
+    when = q.get("when")
+    if q["status"] == "serving":
+        group = 0
+    elif not when:
+        group = 2
+    else:
+        group = 1 if when <= local_time(15) else 3
+    return group, when or "", q["id"]
+
+
+def check_slot(when, barber: int, user_id: int):
+    if when is None:
+        return None
+    last_day = local_time(30 * 24 * 60)[:10]
+    try:
+        time.strptime(when, "%Y-%m-%d %H:%M")
+    except (TypeError, ValueError):
+        raise ValueError("invalid time")
+    if len(when) != 16 or when[11:] not in SLOTS or when <= local_time() or when[:10] > last_day:
+        raise ValueError("that time is not available")
+    if any(q.get("when") == when and q["barber"] == barber and q["tg_id"] != user_id for q in QUEUE):
+        raise ValueError("that time is already booked")
+    return when
+
+
+def new_booking(barber, service, name, phone, tg_id, when=None):
     global NEXT_ID
     NEXT_ID += 1
     QUEUE.append({"id": NEXT_ID, "barber": barber, "service": service, "name": name,
-                  "phone": phone, "tg_id": tg_id, "status": "waiting"})
+                  "phone": phone, "tg_id": tg_id, "status": "waiting", "when": when})
     return QUEUE[-1]
 
 
@@ -188,14 +224,15 @@ def snapshot(user_id: int, admin: bool = False) -> dict:
     mine = None
     for item in QUEUE:
         if item["tg_id"] == user_id:
-            ahead = sum(q["barber"] == item["barber"] and q["id"] < item["id"] for q in QUEUE)
-            mine = {**item, "ahead": 0 if item["status"] == "serving" else ahead}
+            ahead = sum(q["barber"] == item["barber"] and order(q) < order(item) for q in QUEUE)
+            mine = {**item, "ahead": 0 if order(item)[0] in (0, 3) else ahead}
     result = {
-        "waiting": [sum(q["barber"] == i for q in QUEUE) for i in range(len(BARBER_NAMES))],
+        "taken": [[q["barber"], q["when"]] for q in QUEUE if q.get("when") and q["tg_id"] != user_id],
+        "waiting": [sum(q["barber"] == i and order(q)[0] < 3 for q in QUEUE) for i in range(len(BARBER_NAMES))],
         "mine": mine,
     }
     if admin:
-        result["queue"] = QUEUE
+        result["queue"] = sorted(QUEUE, key=order)
         result["done"] = DONE
         result["today"] = today()
     return result
@@ -205,6 +242,29 @@ def pick(value, size: int) -> int:
     if type(value) is not int or not 0 <= value < size:
         raise ValueError("invalid choice")
     return value
+
+
+def chair_summary(cuts: list) -> str:
+    lines = []
+    for i, barber in enumerate(BARBER_NAMES):
+        mine = [c for c in cuts if c["barberId"] == i]
+        lines.append(f"💈 Chair {i + 1} {barber}: {len(mine)} customers, {sum(c['price'] for c in mine)} ETB")
+    return "\n".join(lines)
+
+
+def add_reminders(messages: list) -> None:
+    for barber in range(len(BARBER_NAMES)):
+        line = sorted((q for q in QUEUE if q["barber"] == barber), key=order)
+        if len(line) < 2 or line[0]["status"] != "serving":
+            continue
+        person = line[1]
+        if order(person)[0] < 3 and person["tg_id"] and not person.get("reminded"):
+            person["reminded"] = True
+            messages.append((person["tg_id"], (
+                f"⏳ <b>ቀጣዩ ተራ የእርስዎ ነው!</b>\n<b>You’re next, {html.escape(person['name'])}!</b>\n\n"
+                f"💈 <b>{html.escape(BARBER_NAMES[barber])}</b>, Chair {barber + 1}\n"
+                f"✂️ {html.escape(SERVICES[person['service']][0])}\n\n"
+                f"🚶 እባክዎ ወደ ሱቁ ይቅረቡ።\nPlease stay close to the shop.")))
 
 
 def handle_api(path: str, user: dict, body: dict):
@@ -221,19 +281,25 @@ def handle_api(path: str, user: dict, body: dict):
         service = pick(body.get("service"), len(SERVICES))
         if any(q["tg_id"] == user_id and q["status"] == "serving" for q in QUEUE):
             return 409, {"error": "you are already in the chair"}, messages
+        when = check_slot(body.get("when"), barber, user_id)
         QUEUE[:] = [q for q in QUEUE if q["tg_id"] != user_id]  # replaces an earlier booking
         name = str(body.get("name") or user.get("first_name") or "Guest").strip()[:60]
         phone = CUSTOMER_DB.get(user_id, {}).get("phone", "")
-        booking = new_booking(barber, service, name, phone, user_id)
+        booking = new_booking(barber, service, name, phone, user_id, when)
         result = snapshot(user_id)
         ahead = result["mine"]["ahead"]
         service_name, price = SERVICES[service]
+        safe_name = html.escape(name)
         details = (
-            f"Name: {name}\nPhone: {phone or '-'}\nBarber: {BARBER_NAMES[barber]} (Chair {barber + 1})\n"
-            f"Service: {service_name}\nPrice: {price} ETB\nPeople ahead: {ahead}\nBooking #{booking['id']}"
+            f"👤 <b>Name:</b> {safe_name}\n📱 <b>Phone:</b> {html.escape(phone or '-')}\n"
+            f"💈 <b>Barber:</b> {html.escape(BARBER_NAMES[barber])} (Chair {barber + 1})\n"
+            f"✂️ <b>Service:</b> {html.escape(service_name)}\n💵 <b>Price:</b> {price} ETB\n"
+            f"🗓 <b>Time:</b> {when or 'Now'}\n👥 <b>People ahead:</b> {ahead if not when else '-'}\n"
+            f"🎫 <b>Booking:</b> #{booking['id']}"
         )
-        messages.append((user_id, f"\u2705 {name}, ትዕዛዝዎ በተሳካ ሁኔታ ተልኳል!\nSuccessfully submitted at {SHOP_NAME}.\n\n{details}"))
-        messages += [(a, f"\U0001F195 New booking\n\n{details}") for a in ADMIN_TELEGRAM_IDS]
+        messages.append((user_id, f"✅ <b>{safe_name}, ትዕዛዝዎ በተሳካ ሁኔታ ተልኳል!</b>\n🎉 <b>Successfully submitted</b> at {html.escape(SHOP_NAME)}\n\n{details}\n\n🙏 እናመሰግናለን! / Thank you!"))
+        messages += [(a, f"🆕 <b>New booking</b>\n\n{details}") for a in ADMIN_TELEGRAM_IDS]
+        add_reminders(messages)
         return 200, result, messages
 
     if not admin:
@@ -244,7 +310,7 @@ def handle_api(path: str, user: dict, body: dict):
         new_booking(barber, pick(body.get("service"), len(SERVICES)), "Guest", "", None)
     elif path == "/api/next":
         barber = pick(body.get("barber"), len(BARBER_NAMES))
-        line = [q for q in QUEUE if q["barber"] == barber]
+        line = sorted((q for q in QUEUE if q["barber"] == barber), key=order)
         line_finished = bool(line) and line[0]["status"] == "serving"
         if line_finished:
             finished = line.pop(0)
@@ -258,27 +324,55 @@ def handle_api(path: str, user: dict, body: dict):
             c = DONE[0]
             total = sum(d["price"] for d in DONE if d["date"] == c["date"])
             messages.append((STORE_CHAT_ID, (
-                f"\u2705 Order #{c['id']} completed\n{c['date']} {c['time']}\n"
-                f"Customer: {c['customer']} {c['phone']}\nBarber: {BARBER_NAMES[barber]}\n"
-                f"Service: {SERVICES[c['serviceIdx']][0]}\nPrice: {c['price']} ETB\n\n"
-                f"Today's income: {total} ETB")))
-        if line:
+                f"✅ <b>Order #{c['id']} completed</b>\n🗓 {c['date']} {c['time']}\n\n"
+                f"👤 <b>Customer:</b> {html.escape(c['customer'])} {html.escape(c['phone'])}\n"
+                f"💈 <b>Barber:</b> {html.escape(BARBER_NAMES[barber])}\n"
+                f"✂️ <b>Service:</b> {html.escape(SERVICES[c['serviceIdx']][0])}\n"
+                f"💵 <b>Price:</b> {c['price']} ETB\n\n💰 <b>Today’s income: {total} ETB</b>")))
+        if line and order(line[0])[0] < 3:
             line[0]["status"] = "serving"
             if line[0]["tg_id"]:
                 messages.append((line[0]["tg_id"], (
-                    f"\U0001F514 ተራዎ ደርሷል! / It\u2019s your turn!\n\n"
-                    f"እባክዎ ወደ {BARBER_NAMES_AM[barber]} (ወንበር {barber + 1}) ይምጡ።\n"
-                    f"Please come to {BARBER_NAMES[barber]}, Chair {barber + 1}.\n"
-                    f"Service: {SERVICES[line[0]['service']][0]}")))
+                    f"🔔🔔 <b>ተራዎ ደርሷል!</b>\n🎉 <b>It’s your turn, {html.escape(line[0]['name'])}!</b>\n\n"
+                    f"💺 እባክዎ ወደ <b>{html.escape(BARBER_NAMES_AM[barber])}</b> (ወንበር {barber + 1}) ይምጡ።\n"
+                    f"Please come to <b>{html.escape(BARBER_NAMES[barber])}</b>, Chair {barber + 1}.\n\n"
+                    f"✂️ <b>Service:</b> {html.escape(SERVICES[line[0]['service']][0])}")))
+    elif path == "/api/remove":
+        QUEUE[:] = [q for q in QUEUE if q["id"] != body.get("id") or q["status"] == "serving"]
     elif path != "/api/admin":
         return 404, {"error": "not found"}, messages
+    if path != "/api/admin":
+        add_reminders(messages)
     return 200, snapshot(user_id, admin=True), messages
+
+
+def booking_keyboard(user_id: int) -> InlineKeyboardMarkup:
+    customer = CUSTOMER_DB[user_id]
+    params = urllib.parse.urlencode({"phone": customer["phone"], "name": customer["name"], "tg_id": user_id})
+    url = f"{WEB_APP_BASE_URL.rstrip('/')}?{params}"
+    return InlineKeyboardMarkup([[InlineKeyboardButton(
+        text="✂️ አሁን ቀጠሮ ይያዙ (Book Haircut)", web_app=WebAppInfo(url=url))]])
+
+
+async def phone_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Let a customer share a new number."""
+    button = KeyboardButton(text="📱 ስልክ ቁጥርዎን ያጋሩ (Share Phone)", request_contact=True)
+    await update.message.reply_text(
+        "📱 አዲሱን ስልክ ቁጥርዎን ያጋሩ። / Share your new number.",
+        reply_markup=ReplyKeyboardMarkup([[button]], resize_keyboard=True, one_time_keyboard=True))
 
 
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Welcome the customer and request their phone number."""
     user = update.effective_user
     name = user.first_name or "እንግዳ"
+
+    if user.id in CUSTOMER_DB:
+        await update.message.reply_text(
+            f"👋 <b>እንኳን ደህና ተመለሱ፣ {html.escape(name)}!</b>\n"
+            f"<b>Welcome back to {html.escape(SHOP_NAME)}!</b> ✂️💈",
+            parse_mode="HTML", reply_markup=booking_keyboard(user.id))
+        return
 
     contact_btn = KeyboardButton(
         text="📱 ስልክ ቁጥርዎን ያጋሩ (Share Phone)",
@@ -319,22 +413,6 @@ async def handle_contact(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     except Exception as error:
         print(f"Save failed: {type(error).__name__}")
 
-    params = urllib.parse.urlencode({
-        "phone": phone,
-        "name": full_name,
-        "tg_id": user.id,
-    })
-    booking_url = f"{WEB_APP_BASE_URL.rstrip('/')}?{params}"
-
-    keyboard = InlineKeyboardMarkup([
-        [
-            InlineKeyboardButton(
-                text="✂️ አሁን ቀጠሮ ይያዙ (Book Haircut)",
-                web_app=WebAppInfo(url=booking_url),
-            )
-        ]
-    ])
-
     await update.message.reply_text(
         f"ስልክ ቁጥርዎ ({phone}) በተሳካ ሁኔታ ተመዝግቧል! ✅\n"
         f"አሁን ከታች ያለውን ቁልፍ በመጫን ባርበርዎን እና የጸጉር ቅጥዎን ይምረጡ።",
@@ -342,7 +420,7 @@ async def handle_contact(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     )
     await update.message.reply_text(
         f"{SHOP_NAME} Booking:",
-        reply_markup=keyboard,
+        reply_markup=booking_keyboard(user.id),
     )
 
 
@@ -379,10 +457,14 @@ async def report_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     with LOCK:
         day = today()
         orders = [c for c in reversed(DONE) if c["date"] == day]
+        total, count = sum(c["price"] for c in DONE), len(DONE)
+        chairs_today, chairs_all = chair_summary(orders), chair_summary(DONE)
     rows = [f"{c['time']}  {c['customer']}, {BARBER_NAMES[c['barberId']]}, "
             f"{SERVICES[c['serviceIdx']][0]}, {c['price']} ETB" for c in orders]
     text = f"Daily report {day}\n\n" + ("\n".join(rows) or "No completed orders yet.")
     text += f"\n\nCustomers: {len(orders)}\nDaily income: {sum(c['price'] for c in orders)} ETB"
+    text += f"\n\nTotal income (all time): {total} ETB\nTotal orders: {count}"
+    text += f"\n\nBY CHAIR, TODAY\n{chairs_today}\n\nBY CHAIR, ALL TIME\n{chairs_all}"
     for start in range(0, len(text), 4000):  # Telegram limits message length
         await update.message.reply_text(text[start:start + 4000])
     out = io.StringIO()
@@ -395,6 +477,13 @@ async def report_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                 name = "'" + name  # stop spreadsheets reading a name as a formula
             writer.writerow([c["date"], c["time"], BARBER_NAMES[c["barberId"]], name,
                              SERVICES[c["serviceIdx"]][0], c["price"]])
+        writer.writerow(["TOTAL", "", "", "", "", sum(c["price"] for c in DONE)])
+        writer.writerow([])
+        writer.writerow(["Chair", "Barber", "Customers today", "Income today", "Customers all time", "Income all time"])
+        for i, barber in enumerate(BARBER_NAMES):
+            now_list = [c["price"] for c in DONE if c["barberId"] == i and c["date"] == today()]
+            all_list = [c["price"] for c in DONE if c["barberId"] == i]
+            writer.writerow([i + 1, barber, len(now_list), sum(now_list), len(all_list), sum(all_list)])
     await update.message.reply_document(
         document=out.getvalue().encode("utf-8-sig"), filename=f"report-{today()}.csv")
 
@@ -424,7 +513,7 @@ def main() -> None:
                         global NEXT_ID
                         before = (copy.deepcopy(QUEUE), list(DONE), NEXT_ID)
                         status, result, messages = handle_api(path, user, body)
-                        if status == 200 and path in ("/api/book", "/api/walkin", "/api/next"):
+                        if status == 200 and path in ("/api/book", "/api/walkin", "/api/next", "/api/remove"):
                             try:
                                 save_data()
                             except Exception as error:
@@ -457,6 +546,7 @@ def main() -> None:
             page = (page.replace("__SHOP_NAME__", html.escape(SHOP_NAME, quote=False))
                         .replace("__INITIALS__", html.escape(initials))
                         .replace("__BARBER_NAMES__", json.dumps(BARBER_NAMES))
+                        .replace("__BOOKING__", json.dumps({"waitMin": WAIT_MIN, "waitMax": WAIT_MAX, "slots": SLOTS}))
                         .replace("__BARBER_NAMES_AM__", json.dumps(BARBER_NAMES_AM)))
             self.reply(200, page.encode(), "text/html")
 
@@ -485,6 +575,7 @@ def main() -> None:
 
     app = ApplicationBuilder().token(BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start_command))
+    app.add_handler(CommandHandler("phone", phone_command))
     app.add_handler(CommandHandler("admin", admin_command))
     app.add_handler(CommandHandler("report", report_command))
     app.add_handler(MessageHandler(filters.CONTACT, handle_contact))
